@@ -2,6 +2,32 @@
 import { JobApplication, JobStatus, statusColor } from "@/types/JobApplication";
 import { useState } from "react";
 
+const initialApplications: JobApplication[] = [
+    {
+        id: 0,
+        company: 'Google',
+        position: 'Frontend Engineer',
+        appliedAt: '2025/10/11',
+        status: 'REJECTED',
+        url: 'https://google.com',
+    },
+    {
+        id: 1,
+        company: 'NVIDIA',
+        position: 'Frontend Engineer',
+        status: 'SAVED',
+        url: 'https://nvidia.com',
+    },
+    {
+        id: 2,
+        company: 'TSMC',
+        position: 'Frontend Engineer',
+        status: 'APPLIED',
+        appliedAt: '2025/10/1',
+        url: 'https://tsmc.com',
+    }
+];
+
 
 function ApplicationCard({ application }: { application: JobApplication; }) {
     return <article className="w-full rounded-lg border p-4">
@@ -40,31 +66,7 @@ function FilterButton({
 
 
 export default function Home() {
-    const applications: JobApplication[] = [
-        {
-            id: 0,
-            company: 'Google',
-            position: 'Frontend Engineer',
-            appliedAt: '2025/10/11',
-            status: 'REJECTED',
-            url: 'https://google.com',
-        },
-        {
-            id: 1,
-            company: 'NVIDIA',
-            position: 'Frontend Engineer',
-            status: 'SAVED',
-            url: 'https://nvidia.com',
-        },
-        {
-            id: 2,
-            company: 'TSMC',
-            position: 'Frontend Engineer',
-            status: 'APPLIED',
-            appliedAt: '2025/10/1',
-            url: 'https://tsmc.com',
-        }
-    ];
+    const [applications, setApplications] = useState<JobApplication[]>(initialApplications);
 
     const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL'>('ALL');
 
