@@ -1,4 +1,7 @@
-import { JobApplication, statusColor } from "@/types/JobApplication";
+"use client";
+import { JobApplication, JobStatus, statusColor } from "@/types/JobApplication";
+import { useState } from "react";
+
 
 function ApplicationCard({ application }: { application: JobApplication; }) {
     return <article className="w-full rounded-lg border p-4">
@@ -8,6 +11,33 @@ function ApplicationCard({ application }: { application: JobApplication; }) {
         <p>應徵日期：{application.appliedAt ?? '尚未應徵'}</p>
     </article>;
 }
+
+type FilterStatus = JobStatus | 'ALL';
+
+type FilterButtonProps = {
+    label: string;
+    value: FilterStatus;
+    selectedStatus: FilterStatus;
+    onSelect: (status: FilterStatus) => void;
+};
+
+function FilterButton({
+    label,
+    value,
+    selectedStatus,
+    onSelect,
+}: FilterButtonProps) {
+    const isSelect = selectedStatus === value;
+    return <button
+        type='button'
+        className={`rounded-md bg-white px-3 py-2 text-sm font-medium ${isSelect
+            ? "bg-yellow-100 text-yellow-800 border border-yellow-300"
+            : "bg-zinc-900 text-white"}`
+        }
+        onClick={() => onSelect(value)}
+    >{label}</button>;
+}
+
 
 export default function Home() {
     const applications: JobApplication[] = [
@@ -36,14 +66,46 @@ export default function Home() {
         }
     ];
 
+    const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL'>('ALL');
+
+    const filterApplications = selectedStatus === 'ALL'
+        ? applications
+        : applications.filter((application) => (application.status === selectedStatus));
+
     return (
         <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
             <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
                 <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
                     <h1>我的求職追蹤</h1>
-                    <p>共有 {applications.length} 筆申請</p>
+                    <p>共有 {filterApplications.length} 筆申請</p>
+                    <div className="flex flex-wrap gap-2">
+                        <FilterButton
+                            label="全部"
+                            value="ALL"
+                            selectedStatus={selectedStatus}
+                            onSelect={setSelectedStatus}
+                        />
+                        <FilterButton
+                            label="已收藏"
+                            value="SAVED"
+                            selectedStatus={selectedStatus}
+                            onSelect={setSelectedStatus}
+                        />
+                        <FilterButton
+                            label="已投遞"
+                            value="APPLIED"
+                            selectedStatus={selectedStatus}
+                            onSelect={setSelectedStatus}
+                        />
+                        <FilterButton
+                            label="已拒絕"
+                            value="REJECTED"
+                            selectedStatus={selectedStatus}
+                            onSelect={setSelectedStatus}
+                        />
+                    </div>
                     <section className="flex w-full flex-col gap-4">
-                        {applications.map((app) => (
+                        {filterApplications.map((app) => (
                             <ApplicationCard key={app.id} application={app} />
                         ))}
                     </section>
