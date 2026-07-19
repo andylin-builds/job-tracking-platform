@@ -30,7 +30,7 @@ function FilterButton({
     const isSelect = selectedStatus === value;
     return <button
         type='button'
-        className={`rounded-md bg-white px-3 py-2 text-sm font-medium ${isSelect
+        className={`rounded-md px-3 py-2 text-sm font-medium ${isSelect
             ? "bg-yellow-100 text-yellow-800 border border-yellow-300"
             : "bg-zinc-900 text-white"}`
         }
@@ -77,7 +77,6 @@ export default function Home() {
             <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
                 <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
                     <h1>我的求職追蹤</h1>
-                    <p>共有 {filterApplications.length} 筆申請</p>
                     <div className="flex flex-wrap gap-2">
                         <FilterButton
                             label="全部"
@@ -88,6 +87,18 @@ export default function Home() {
                         <FilterButton
                             label="已收藏"
                             value="SAVED"
+                            selectedStatus={selectedStatus}
+                            onSelect={setSelectedStatus}
+                        />
+                        <FilterButton
+                            label="面試中"
+                            value="INTERVIEWING"
+                            selectedStatus={selectedStatus}
+                            onSelect={setSelectedStatus}
+                        />
+                        <FilterButton
+                            label="已錄取"
+                            value="OFFERED"
                             selectedStatus={selectedStatus}
                             onSelect={setSelectedStatus}
                         />
@@ -104,6 +115,10 @@ export default function Home() {
                             onSelect={setSelectedStatus}
                         />
                     </div>
+                    {filterApplications.length === 0
+                        ? (<p>目前沒有符合條件的職缺</p>)
+                        : <p>共有 {filterApplications.length} 筆申請</p>
+                    }
                     <section className="flex w-full flex-col gap-4">
                         {filterApplications.map((app) => (
                             <ApplicationCard key={app.id} application={app} />
