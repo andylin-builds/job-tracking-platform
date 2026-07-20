@@ -96,11 +96,23 @@ function FormField({
 
 }
 
+const statusOptions: JobApplication['status'][] = ['SAVED', 'APPLIED', 'INTERVIEWING'] as const;
+
+const statusLabels: Record<JobApplication['status'], string> = {
+    SAVED: '已收藏',
+    APPLIED: '已投遞',
+    INTERVIEWING: '面試中',
+    OFFERED: '已錄取',
+    REJECTED: '已拒絕',
+    WITHDRAWN: '已撤回',
+};
+
 export default function Home() {
     const [applications, setApplications] = useState<JobApplication[]>(initialApplications);
     const [company, setCompany] = useState<JobApplication['company']>('');
     const [position, setPosition] = useState<JobApplication['position']>('');
     const [jobUrl, setJobUrl] = useState<JobApplication['url']>('');
+    const [saveStatus, setSaveStatus] = useState<JobApplication['status']>('SAVED');
     const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL'>('ALL');
     const filteredApplications = selectedStatus === 'ALL'
         ? applications
@@ -111,10 +123,10 @@ export default function Home() {
         if (company.trim() !== '' && position.trim() !== '') {
             const newApplication: JobApplication = {
                 id: Date.now(),
-                company,
-                position,
-                status: "SAVED",
-                url: jobUrl,
+                company: company.trim(),
+                position: position.trim(),
+                status: saveStatus,
+                url: jobUrl.trim(),
             };
             setApplications((currentApplications) => [
                 ...currentApplications,
@@ -124,6 +136,7 @@ export default function Home() {
             setPosition('');
             setJobUrl('');
             setSelectedStatus("ALL");
+            setSaveStatus('SAVED');
         }
     };
 
@@ -154,6 +167,20 @@ export default function Home() {
                             onChange={(e) => setJobUrl(e.target.value)}
                             type="url"
                         />
+                        <div className="flex flex-wrap gap-2">
+                            <label htmlFor="jobStatus">狀態：</label>
+                            <select
+                                id="jobStatus"
+                                name="status"
+                                value={saveStatus}
+                                onChange={(e) => setSaveStatus(e.target.value as JobApplication['status'])}>
+                                {
+                                    statusOptions.map((status) => (
+                                        <option key={status} value={status}>{statusLabels[status]}</option>
+                                    ))
+                                }
+                            </select>
+                        </div>
                         <button
                             className="rounded-md px-3 py-2 w-30 h-10 text-sm font-medium bg-zinc-900 text-white"
                             type="submit">新增職缺
