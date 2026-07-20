@@ -35,6 +35,14 @@ function ApplicationCard({ application }: { application: JobApplication; }) {
         <p>職位：{application.position}</p>
         <span className={statusColor[application.status]}>狀態：{application.status}</span>
         <p>應徵日期：{application.appliedAt ?? '尚未應徵'}</p>
+        {application.url !== ''
+            ? <a
+                className="inline-flex w-20 items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
+                href={application.url}
+                target="_blank"
+                rel="noopener noreferrer">查看職缺</a>
+            : <span>尚無職缺連結</span>
+        }
     </article>;
 }
 
@@ -64,10 +72,35 @@ function FilterButton({
     >{label}</button>;
 }
 
+type InputBarProps = {
+    label: string;
+    inputId: string;
+    inputValue: string;
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, "id" | "value">;
+
+function FormField({
+    label,
+    inputId,
+    inputValue,
+    ...inputProps
+}: InputBarProps) {
+    return <div className="flex flex-col gap-2">
+        <label htmlFor={inputId}>{label}</label>
+        <input
+            className="w-40 rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
+            id={inputId}
+            value={inputValue}
+            {...inputProps}
+        />
+    </div>;
+
+}
+
 export default function Home() {
     const [applications, setApplications] = useState<JobApplication[]>(initialApplications);
     const [company, setCompany] = useState<JobApplication['company']>('');
     const [position, setPosition] = useState<JobApplication['position']>('');
+    const [jobUrl, setJobUrl] = useState<JobApplication['url']>('');
     const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL'>('ALL');
     const filteredApplications = selectedStatus === 'ALL'
         ? applications
@@ -81,7 +114,7 @@ export default function Home() {
                 company,
                 position,
                 status: "SAVED",
-                url: "",
+                url: jobUrl,
             };
             setApplications((currentApplications) => [
                 ...currentApplications,
@@ -89,6 +122,7 @@ export default function Home() {
             ]);
             setCompany('');
             setPosition('');
+            setJobUrl('');
             setSelectedStatus("ALL");
         }
     };
@@ -99,14 +133,31 @@ export default function Home() {
                 <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
                     <h1>我的求職追蹤</h1>
                     <form className="flex flex-wrap gap-4" onSubmit={handleSubmit}>
-                        <label htmlFor="company">公司名稱：</label>
-                        <input required id="company" value={company} onChange={(e) => setCompany(e.target.value)} />
-                        <label htmlFor="position">職位：</label>
-                        <input required id="position" value={position} onChange={(e) => setPosition(e.target.value)} />
+                        <FormField
+                            label="公司："
+                            inputId="company"
+                            inputValue={company}
+                            onChange={(e) => setCompany(e.target.value)}
+                            required
+                        />
+                        <FormField
+                            label="職位："
+                            inputId="position"
+                            inputValue={position}
+                            onChange={(e) => setPosition(e.target.value)}
+                            required
+                        />
+                        <FormField
+                            label="連結："
+                            inputId="url"
+                            inputValue={jobUrl}
+                            onChange={(e) => setJobUrl(e.target.value)}
+                            type="url"
+                        />
                         <button
-                            className="rounded-md px-3 py-2 text-sm font-medium bg-zinc-900 text-white"
-                            type="submit"
-                        >新增職缺</button>
+                            className="rounded-md px-3 py-2 w-30 h-10 text-sm font-medium bg-zinc-900 text-white"
+                            type="submit">新增職缺
+                        </button>
                     </form>
                     <div className="flex flex-wrap gap-2">
                         <FilterButton
