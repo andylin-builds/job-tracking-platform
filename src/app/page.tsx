@@ -28,21 +28,51 @@ const initialApplications: JobApplication[] = [
     }
 ];
 
-
-function ApplicationCard({ application }: { application: JobApplication; }) {
+function ApplicationCard({
+    application,
+    onStatusChange,
+    onDeleteJob
+}: {
+    application: JobApplication;
+    onStatusChange: (id: JobApplication['id'], newStatus: JobStatus) => void;
+    onDeleteJob: (id: JobApplication['id']) => void;
+}) {
     return <article className="w-full rounded-lg border p-4">
         <h2>公司名稱：{application.company}</h2>
         <p>職位：{application.position}</p>
         <span className={statusColor[application.status]}>狀態：{application.status}</span>
+        <div className="flex flex-wrap gap-1">
+            <label htmlFor={`jobStatus-${application.id}`}>更新職缺狀態：</label>
+            <select
+                id={`jobStatus-${application.id}`}
+                name={`status-${application.id}`}
+                value={application.status}
+                onChange={(e) => onStatusChange(application.id, e.target.value as JobStatus)}>
+                {
+                    statusOptions.map((status) => (
+                        <option key={status} value={status}>{statusLabels[status]}</option>
+                    ))
+                }
+            </select>
+        </div>
         <p>應徵日期：{application.appliedAt ?? '尚未應徵'}</p>
-        {application.url !== ''
-            ? <a
-                className="inline-flex w-20 items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
-                href={application.url}
-                target="_blank"
-                rel="noopener noreferrer">查看職缺</a>
-            : <span>尚無職缺連結</span>
-        }
+        <div className="flex flex-wrap gap-4">
+            {application.url !== ''
+                ? <a
+                    className="inline-flex min-w-24 items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
+                    href={application.url}
+                    target="_blank"
+                    rel="noopener noreferrer">查看職缺</a>
+                : <span className="rounded-md min-w-24 px-3 py-2 text-sm bg-zinc-800 text-white">尚無連結</span>
+            }
+            <button
+                type="button"
+                className="rounded-md px-3 py-2 text-sm font-medium min-w-24 bg-red-900 text-white"
+                onClick={() => onDeleteJob(application.id)}
+            >刪除職缺</button>
+        </div>
+
+
     </article>;
 }
 
@@ -96,9 +126,11 @@ function FormField({
 
 }
 
-const statusOptions: JobApplication['status'][] = ['SAVED', 'APPLIED', 'INTERVIEWING'] as const;
+// 所有職缺狀態
+const statusOptions: JobApplication['status'][] = ['SAVED', 'APPLIED', 'INTERVIEWING', 'OFFERED', 'REJECTED', 'WITHDRAWN'] as const;
+// 篩選按鈕
 const filterButtonOptions: (JobApplication['status'] | 'ALL')[] = ['ALL', 'SAVED', 'APPLIED', 'INTERVIEWING', 'OFFERED', 'REJECTED', 'WITHDRAWN'] as const;
-
+// 狀態說明文字
 const statusLabels: Record<JobApplication['status'] | 'ALL', string> = {
     ALL: '全部',
     SAVED: '已收藏',
@@ -141,6 +173,25 @@ export default function Home() {
             setSaveStatus('SAVED');
         }
     };
+
+    const handleStatusChange = (
+        id: JobApplication['id'],
+        newStatus: JobStatus
+    ) => {
+        // 新值需要根據舊值計算
+        setApplications((currentApplications) =>
+            currentApplications.map((application) =>
+                application.id === id
+                    ? { ...application, status: newStatus }
+                    : application
+            )
+        );
+    };
+
+    const handleDeleteJob = (id: JobApplication['id']) =>
+        setApplications((currentApplications) =>
+            currentApplications.filter((application) => application.id !== id)
+        );
 
     return (
         <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
@@ -207,7 +258,12 @@ export default function Home() {
                     }
                     <section className="flex w-full flex-col gap-4">
                         {filteredApplications.map((app) => (
-                            <ApplicationCard key={app.id} application={app} />
+                            <ApplicationCard
+                                key={app.id}
+                                application={app}
+                                onStatusChange={handleStatusChange}
+                                onDeleteJob={handleDeleteJob}
+                            />
                         ))}
                     </section>
                 </div>
