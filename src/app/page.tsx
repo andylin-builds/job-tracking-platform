@@ -97,8 +97,10 @@ function FormField({
 }
 
 const statusOptions: JobApplication['status'][] = ['SAVED', 'APPLIED', 'INTERVIEWING'] as const;
+const filterButtonOptions: (JobApplication['status'] | 'ALL')[] = ['ALL', 'SAVED', 'APPLIED', 'INTERVIEWING', 'OFFERED', 'REJECTED', 'WITHDRAWN'] as const;
 
-const statusLabels: Record<JobApplication['status'], string> = {
+const statusLabels: Record<JobApplication['status'] | 'ALL', string> = {
+    ALL: '全部',
     SAVED: '已收藏',
     APPLIED: '已投遞',
     INTERVIEWING: '面試中',
@@ -187,42 +189,17 @@ export default function Home() {
                         </button>
                     </form>
                     <div className="flex flex-wrap gap-2">
-                        <FilterButton
-                            label="全部"
-                            value="ALL"
-                            selectedStatus={selectedStatus}
-                            onSelect={setSelectedStatus}
-                        />
-                        <FilterButton
-                            label="已收藏"
-                            value="SAVED"
-                            selectedStatus={selectedStatus}
-                            onSelect={setSelectedStatus}
-                        />
-                        <FilterButton
-                            label="面試中"
-                            value="INTERVIEWING"
-                            selectedStatus={selectedStatus}
-                            onSelect={setSelectedStatus}
-                        />
-                        <FilterButton
-                            label="已錄取"
-                            value="OFFERED"
-                            selectedStatus={selectedStatus}
-                            onSelect={setSelectedStatus}
-                        />
-                        <FilterButton
-                            label="已投遞"
-                            value="APPLIED"
-                            selectedStatus={selectedStatus}
-                            onSelect={setSelectedStatus}
-                        />
-                        <FilterButton
-                            label="已拒絕"
-                            value="REJECTED"
-                            selectedStatus={selectedStatus}
-                            onSelect={setSelectedStatus}
-                        />
+                        {
+                            filterButtonOptions.map((status) => (
+                                <FilterButton
+                                    key={status}
+                                    label={statusLabels[status]}
+                                    value={status}
+                                    selectedStatus={selectedStatus}
+                                    onSelect={setSelectedStatus}
+                                />
+                            ))
+                        }
                     </div>
                     {filteredApplications.length === 0
                         ? (<p>目前沒有符合條件的職缺</p>)
