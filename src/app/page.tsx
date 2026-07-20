@@ -64,21 +64,50 @@ function FilterButton({
     >{label}</button>;
 }
 
-
 export default function Home() {
     const [applications, setApplications] = useState<JobApplication[]>(initialApplications);
-
+    const [company, setCompany] = useState<JobApplication['company']>('');
+    const [position, setPosition] = useState<JobApplication['position']>('');
     const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL'>('ALL');
-
-    const filterApplications = selectedStatus === 'ALL'
+    const filteredApplications = selectedStatus === 'ALL'
         ? applications
         : applications.filter((application) => (application.status === selectedStatus));
+
+    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (company.trim() !== '' && position.trim() !== '') {
+            const newApplication: JobApplication = {
+                id: Date.now(),
+                company,
+                position,
+                status: "SAVED",
+                url: "",
+            };
+            setApplications((currentApplications) => [
+                ...currentApplications,
+                newApplication,
+            ]);
+            setCompany('');
+            setPosition('');
+            setSelectedStatus("ALL");
+        }
+    };
 
     return (
         <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
             <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
                 <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
                     <h1>我的求職追蹤</h1>
+                    <form className="flex flex-wrap gap-4" onSubmit={handleSubmit}>
+                        <label htmlFor="company">公司名稱：</label>
+                        <input required id="company" value={company} onChange={(e) => setCompany(e.target.value)} />
+                        <label htmlFor="position">職位：</label>
+                        <input required id="position" value={position} onChange={(e) => setPosition(e.target.value)} />
+                        <button
+                            className="rounded-md px-3 py-2 text-sm font-medium bg-zinc-900 text-white"
+                            type="submit"
+                        >新增職缺</button>
+                    </form>
                     <div className="flex flex-wrap gap-2">
                         <FilterButton
                             label="全部"
@@ -117,12 +146,12 @@ export default function Home() {
                             onSelect={setSelectedStatus}
                         />
                     </div>
-                    {filterApplications.length === 0
+                    {filteredApplications.length === 0
                         ? (<p>目前沒有符合條件的職缺</p>)
-                        : <p>共有 {filterApplications.length} 筆申請</p>
+                        : <p>共有 {filteredApplications.length} 筆申請</p>
                     }
                     <section className="flex w-full flex-col gap-4">
-                        {filterApplications.map((app) => (
+                        {filteredApplications.map((app) => (
                             <ApplicationCard key={app.id} application={app} />
                         ))}
                     </section>

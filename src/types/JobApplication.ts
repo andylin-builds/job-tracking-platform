@@ -1,5 +1,4 @@
 
-
 export type JobStatus = 'SAVED' | 'APPLIED' | 'INTERVIEWING' | 'OFFERED' | 'REJECTED' | 'WITHDRAWN';
 
 export const statusColor: Record<JobStatus, string> = {
