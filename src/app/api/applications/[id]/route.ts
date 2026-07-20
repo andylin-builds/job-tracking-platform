@@ -15,3 +15,15 @@ export async function PATCH(
 
     return Response.json(application, { status: 200 });
 }
+
+export async function DELETE(
+    _request: Request,
+    context: RouteContext<"/api/applications/[id]">
+) {
+    const { id } = await context.params;
+    await prisma.jobApplication.delete({
+        where: { id: Number(id) }
+    });
+
+    return new Response(null, { status: 204 });
+}

@@ -15,8 +15,10 @@ export type JobApplication = {
     company: string;
     position: string;
     status: JobStatus;
-    url: string;
-    appliedAt?: string;
-    nextActionAt?: string;
-    notes?: string;
+    url: string | null;
+    appliedAt?: string | null;
+    nextActionAt?: string | null;
+    notes?: string | null;
+    createdAt: string;
+    updatedAt: string;
 };

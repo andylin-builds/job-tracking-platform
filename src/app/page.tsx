@@ -1,32 +1,6 @@
 "use client";
 import { JobApplication, JobStatus, statusColor } from "@/types/JobApplication";
-import { useState } from "react";
-
-const initialApplications: JobApplication[] = [
-    {
-        id: 0,
-        company: 'Google',
-        position: 'Frontend Engineer',
-        appliedAt: '2025/10/11',
-        status: 'REJECTED',
-        url: 'https://google.com',
-    },
-    {
-        id: 1,
-        company: 'NVIDIA',
-        position: 'Frontend Engineer',
-        status: 'SAVED',
-        url: 'https://nvidia.com',
-    },
-    {
-        id: 2,
-        company: 'TSMC',
-        position: 'Frontend Engineer',
-        status: 'APPLIED',
-        appliedAt: '2025/10/1',
-        url: 'https://tsmc.com',
-    }
-];
+import { useState, useEffect } from "react";
 
 function ApplicationCard({
     application,
@@ -57,7 +31,7 @@ function ApplicationCard({
         </div>
         <p>應徵日期：{application.appliedAt ?? '尚未應徵'}</p>
         <div className="flex flex-wrap gap-4">
-            {application.url !== ''
+            {application.url !== '' && application.url !== null
                 ? <a
                     className="inline-flex min-w-24 items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
                     href={application.url}
@@ -71,8 +45,6 @@ function ApplicationCard({
                 onClick={() => onDeleteJob(application.id)}
             >刪除職缺</button>
         </div>
-
-
     </article>;
 }
 
@@ -102,7 +74,7 @@ function FilterButton({
     >{label}</button>;
 }
 
-type InputBarProps = {
+type FormFieldProps = {
     label: string;
     inputId: string;
     inputValue: string;
@@ -113,7 +85,7 @@ function FormField({
     inputId,
     inputValue,
     ...inputProps
-}: InputBarProps) {
+}: FormFieldProps) {
     return <div className="flex flex-col gap-2">
         <label htmlFor={inputId}>{label}</label>
         <input
@@ -123,7 +95,6 @@ function FormField({
             {...inputProps}
         />
     </div>;
-
 }
 
 // 所有職缺狀態
@@ -142,7 +113,7 @@ const statusLabels: Record<JobApplication['status'] | 'ALL', string> = {
 };
 
 export default function Home() {
-    const [applications, setApplications] = useState<JobApplication[]>(initialApplications);
+    const [applications, setApplications] = useState<JobApplication[]>([]);
     const [company, setCompany] = useState<JobApplication['company']>('');
     const [position, setPosition] = useState<JobApplication['position']>('');
     const [jobUrl, setJobUrl] = useState<JobApplication['url']>('');
@@ -152,20 +123,27 @@ export default function Home() {
         ? applications
         : applications.filter((application) => (application.status === selectedStatus));
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (company.trim() !== '' && position.trim() !== '') {
-            const newApplication: JobApplication = {
-                id: Date.now(),
+            const applicationInput = {
                 company: company.trim(),
                 position: position.trim(),
                 status: saveStatus,
-                url: jobUrl.trim(),
+                url: jobUrl?.trim() || null
             };
-            setApplications((currentApplications) => [
-                ...currentApplications,
-                newApplication,
-            ]);
+            const response = await fetch('/api/applications', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(applicationInput)
+            });
+
+            if (!response.ok) {
+                throw new Error('新增職缺失敗');
+            }
+
+            const createdApplication: JobApplication = await response.json();
+            setApplications((app) => [...app, createdApplication]);
             setCompany('');
             setPosition('');
             setJobUrl('');
@@ -174,24 +152,54 @@ export default function Home() {
         }
     };
 
-    const handleStatusChange = (
+    const handleStatusChange = async (
         id: JobApplication['id'],
         newStatus: JobStatus
     ) => {
+        const response = await fetch(`/api/applications/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus })
+        });
+
+        if (!response.ok) {
+            throw new Error('調整職缺狀態失敗!');
+        }
+
+        const updatedApplication: JobApplication = await response.json();
         // 新值需要根據舊值計算
         setApplications((currentApplications) =>
             currentApplications.map((application) =>
-                application.id === id
+                application.id === updatedApplication.id
                     ? { ...application, status: newStatus }
                     : application
             )
         );
     };
 
-    const handleDeleteJob = (id: JobApplication['id']) =>
+    const handleDeleteJob = async (id: JobApplication['id']) => {
+        const response = await fetch(`/api/applications/${id}`, { method: 'DELETE' });
+        if (!response.ok) {
+            throw new Error('刪除職缺失敗！');
+        }
+
         setApplications((currentApplications) =>
             currentApplications.filter((application) => application.id !== id)
         );
+    };
+
+    useEffect(() => {
+        async function loadApplications() {
+            try {
+                const response = await fetch("/api/applications");
+                const data = await response.json();
+                setApplications(data);
+            } catch (err) {
+                console.warn('Load Applications Error: ', err);
+            }
+        }
+        loadApplications();
+    }, []);
 
     return (
         <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
@@ -216,7 +224,7 @@ export default function Home() {
                         <FormField
                             label="連結："
                             inputId="url"
-                            inputValue={jobUrl}
+                            inputValue={jobUrl ?? ''}
                             onChange={(e) => setJobUrl(e.target.value)}
                             type="url"
                         />
