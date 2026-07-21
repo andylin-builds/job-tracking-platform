@@ -2,6 +2,15 @@
 import { JobApplication, JobStatus, statusColor } from "@/types/JobApplication";
 import { useState, useEffect } from "react";
 
+function DateTimeFormat(timeString: string): string {
+    return new Intl.DateTimeFormat('zh-TW', {
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        timeZone: 'Asia/Taipei',
+    }).format(new Date(timeString));
+}
+
 function ApplicationCard({
     application,
     onStatusChange,
@@ -30,7 +39,12 @@ function ApplicationCard({
             </select>
         </div>
         {application.notes && (<p className="text-sm px-2 py-2 font-medium text-white">備註：{application.notes}</p>)}
-        <p>應徵日期：{application.appliedAt ?? '尚未應徵'}</p>
+
+        <p>應徵日期：{application.appliedAt ? DateTimeFormat(application.appliedAt) : '尚未應徵'}
+        </p>
+        {application.nextActionAt && (
+            <p>跟進日期：{DateTimeFormat(application.nextActionAt)}</p>
+        )}
         <div className="flex flex-wrap gap-4">
             {application.url !== '' && application.url !== null
                 ? <a
@@ -38,7 +52,7 @@ function ApplicationCard({
                     href={application.url}
                     target="_blank"
                     rel="noopener noreferrer">查看職缺</a>
-                : <span className="rounded-md min-w-24 px-3 py-2 text-sm bg-zinc-800 text-white">尚無連結</span>
+                : <span className="rounded-md min-w-24 py-2 text-sm bg-zinc-800 text-white text-center">尚無連結</span>
             }
             <button
                 type="button"
@@ -92,7 +106,7 @@ function FormField({
     return <div className="flex flex-col gap-2">
         <label htmlFor={inputId}>{label}</label>
         <input
-            className="w-40 rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
+            className="w-50 rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
             id={inputId}
             value={inputValue}
             {...inputProps}
@@ -116,19 +130,22 @@ const statusLabels: Record<JobApplication['status'] | 'ALL', string> = {
     WITHDRAWN: '已撤回',
 };
 
-type FormErrors = Partial<Record<'company' | 'position' | 'url' | 'notes', string>>;
+type FormErrors = Partial<Record<'company' | 'position' | 'url' | 'notes' | 'appliedAt', string>>;
 
 export default function Home() {
     const [applications, setApplications] = useState<JobApplication[]>([]);
+    // inputArea
     const [company, setCompany] = useState<JobApplication['company']>('');
     const [position, setPosition] = useState<JobApplication['position']>('');
     const [jobUrl, setJobUrl] = useState<JobApplication['url']>('');
     const [saveStatus, setSaveStatus] = useState<JobApplication['status']>('SAVED');
-    const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL'>('ALL');
     const [notes, setNotes] = useState<string>('');
     const filteredApplications = selectedStatus === 'ALL'
         ? applications
         : applications.filter((application) => (application.status === selectedStatus));
+    const [appliedAt, setAppliedAt] = useState<string>('');
+    // filter btn
+    const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL' | 'FOLLOW_UP'>('ALL');
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [formErrors, setFormErrors] = useState<FormErrors>({});
 
@@ -152,6 +169,7 @@ export default function Home() {
             status: saveStatus,
             url: jobUrl?.trim() || null,
             notes: notes?.trim() || null,
+            appliedAt: appliedAt?.trim() || null,
         };
         const response = await fetch('/api/applications', {
             method: 'POST',
@@ -179,6 +197,7 @@ export default function Home() {
         setPosition('');
         setJobUrl('');
         setNotes('');
+        setAppliedAt('');
         setSelectedStatus("ALL");
         setSaveStatus('SAVED');
     };
@@ -283,6 +302,17 @@ export default function Home() {
                                 setFormErrors((formErrors) => ({ ...formErrors, url: undefined }));
                             }}
                             type="url"
+                        />
+                        <FormField
+                            label="應徵日期"
+                            inputId="appliedAt"
+                            inputValue={appliedAt ?? ''}
+                            errorMessage={formErrors.appliedAt}
+                            onChange={(e) => {
+                                setAppliedAt(e.target.value);
+                                setFormErrors((formErrors) => ({ ...formErrors, appliedAt: undefined }));
+                            }}
+                            type="date"
                         />
                         <div>
                             <label htmlFor="notes">備註：</label>
