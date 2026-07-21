@@ -78,12 +78,14 @@ type FormFieldProps = {
     label: string;
     inputId: string;
     inputValue: string;
+    errorMessage?: string;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "id" | "value">;
 
 function FormField({
     label,
     inputId,
     inputValue,
+    errorMessage,
     ...inputProps
 }: FormFieldProps) {
     return <div className="flex flex-col gap-2">
@@ -94,6 +96,9 @@ function FormField({
             value={inputValue}
             {...inputProps}
         />
+        {errorMessage && (
+            <p className="text-sm text-red-600" role="alert">{errorMessage}</p>
+        )}
     </div>;
 }
 
@@ -112,6 +117,8 @@ const statusLabels: Record<JobApplication['status'] | 'ALL', string> = {
     WITHDRAWN: '已撤回',
 };
 
+type FormErrors = Partial<Record<'company' | 'position' | 'url', string>>;
+
 export default function Home() {
     const [applications, setApplications] = useState<JobApplication[]>([]);
     const [company, setCompany] = useState<JobApplication['company']>('');
@@ -122,34 +129,57 @@ export default function Home() {
     const filteredApplications = selectedStatus === 'ALL'
         ? applications
         : applications.filter((application) => (application.status === selectedStatus));
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [formErrors, setFormErrors] = useState<FormErrors>({});
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (company.trim() !== '' && position.trim() !== '') {
-            const applicationInput = {
-                company: company.trim(),
-                position: position.trim(),
-                status: saveStatus,
-                url: jobUrl?.trim() || null
-            };
-            const response = await fetch('/api/applications', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(applicationInput)
-            });
+        setErrorMessage(null);
+        setFormErrors({});
 
-            if (!response.ok) {
-                throw new Error('新增職缺失敗');
-            }
-
-            const createdApplication: JobApplication = await response.json();
-            setApplications((app) => [...app, createdApplication]);
-            setCompany('');
-            setPosition('');
-            setJobUrl('');
-            setSelectedStatus("ALL");
-            setSaveStatus('SAVED');
+        if (company.trim() === '') {
+            setFormErrors({ company: "公司名稱不可空白" });
+            return;
         }
+        if (position.trim() === '') {
+            setFormErrors({ position: "職位不可空白" });
+            return;
+        }
+
+        const applicationInput = {
+            company: company.trim(),
+            position: position.trim(),
+            status: saveStatus,
+            url: jobUrl?.trim() || null
+        };
+        const response = await fetch('/api/applications', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(applicationInput)
+        });
+
+        if (!response.ok) {
+            const errorData: { error?: string; issues?: { message: string; path?: string[]; }[]; } = await response.json();
+            if (errorData?.issues?.[0]?.path?.length) {
+                const fieldName = errorData.issues[0].path[0] as keyof FormErrors;
+                setFormErrors(() => ({ [fieldName]: errorData.issues?.[0]?.message }));
+                return;
+            }
+            setErrorMessage(
+                errorData?.issues?.[0]?.message
+                ?? errorData.error
+                ?? "新增職缺失敗"
+            );
+            return;
+        }
+
+        const createdApplication: JobApplication = await response.json();
+        setApplications((app) => [...app, createdApplication]);
+        setCompany('');
+        setPosition('');
+        setJobUrl('');
+        setSelectedStatus("ALL");
+        setSaveStatus('SAVED');
     };
 
     const handleStatusChange = async (
@@ -163,7 +193,13 @@ export default function Home() {
         });
 
         if (!response.ok) {
-            throw new Error('調整職缺狀態失敗!');
+            const errorData: { error?: string; issues?: { message: string; }[]; } = await response.json();
+            setErrorMessage(
+                errorData?.issues?.[0]?.message
+                ?? errorData.error
+                ?? "調整職缺狀態失敗"
+            );
+            return;
         }
 
         const updatedApplication: JobApplication = await response.json();
@@ -171,7 +207,7 @@ export default function Home() {
         setApplications((currentApplications) =>
             currentApplications.map((application) =>
                 application.id === updatedApplication.id
-                    ? { ...application, status: newStatus }
+                    ? updatedApplication
                     : application
             )
         );
@@ -180,7 +216,13 @@ export default function Home() {
     const handleDeleteJob = async (id: JobApplication['id']) => {
         const response = await fetch(`/api/applications/${id}`, { method: 'DELETE' });
         if (!response.ok) {
-            throw new Error('刪除職缺失敗！');
+            const errorData: { error?: string; issues?: { message: string; }[]; } = await response.json();
+            setErrorMessage(
+                errorData?.issues?.[0]?.message
+                ?? errorData.error
+                ?? '刪除職缺失敗!'
+            );
+            return;
         }
 
         setApplications((currentApplications) =>
@@ -195,6 +237,7 @@ export default function Home() {
                 const data = await response.json();
                 setApplications(data);
             } catch (err) {
+                setErrorMessage('資料讀取失敗!');
                 console.warn('Load Applications Error: ', err);
             }
         }
@@ -206,26 +249,38 @@ export default function Home() {
             <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
                 <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
                     <h1>我的求職追蹤</h1>
-                    <form className="flex flex-wrap gap-4" onSubmit={handleSubmit}>
+                    <form className="flex flex-wrap gap-4" onSubmit={handleSubmit} noValidate>
                         <FormField
                             label="公司："
                             inputId="company"
                             inputValue={company}
-                            onChange={(e) => setCompany(e.target.value)}
-                            required
+                            errorMessage={formErrors.company}
+                            onChange={(e) => {
+                                setCompany(e.target.value);
+                                setFormErrors((formErrors) => ({ ...formErrors, company: undefined }));
+                            }}
+                        // required
                         />
                         <FormField
                             label="職位："
                             inputId="position"
                             inputValue={position}
-                            onChange={(e) => setPosition(e.target.value)}
-                            required
+                            errorMessage={formErrors.position}
+                            onChange={(e) => {
+                                setPosition(e.target.value);
+                                setFormErrors((formErrors) => ({ ...formErrors, position: undefined }));
+                            }}
+                        // required
                         />
                         <FormField
                             label="連結："
                             inputId="url"
                             inputValue={jobUrl ?? ''}
-                            onChange={(e) => setJobUrl(e.target.value)}
+                            errorMessage={formErrors.url}
+                            onChange={(e) => {
+                                setJobUrl(e.target.value);
+                                setFormErrors((formErrors) => ({ ...formErrors, url: undefined }));
+                            }}
                             type="url"
                         />
                         <div className="flex flex-wrap gap-2">
@@ -246,6 +301,9 @@ export default function Home() {
                             className="rounded-md px-3 py-2 w-30 h-10 text-sm font-medium bg-zinc-900 text-white"
                             type="submit">新增職缺
                         </button>
+                        {errorMessage && (
+                            <p className="text-sm text-red-600">{errorMessage}</p>
+                        )}
                     </form>
                     <div className="flex flex-wrap gap-2">
                         {
