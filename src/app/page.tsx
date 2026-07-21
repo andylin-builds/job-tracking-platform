@@ -29,6 +29,7 @@ function ApplicationCard({
                 }
             </select>
         </div>
+        {application.notes && (<p className="text-sm px-2 py-2 font-medium text-white">備註：{application.notes}</p>)}
         <p>應徵日期：{application.appliedAt ?? '尚未應徵'}</p>
         <div className="flex flex-wrap gap-4">
             {application.url !== '' && application.url !== null
@@ -96,9 +97,7 @@ function FormField({
             value={inputValue}
             {...inputProps}
         />
-        {errorMessage && (
-            <p className="text-sm text-red-600" role="alert">{errorMessage}</p>
-        )}
+        {errorMessage && (<p className="text-sm text-red-600" role="alert">{errorMessage}</p>)}
     </div>;
 }
 
@@ -117,7 +116,7 @@ const statusLabels: Record<JobApplication['status'] | 'ALL', string> = {
     WITHDRAWN: '已撤回',
 };
 
-type FormErrors = Partial<Record<'company' | 'position' | 'url', string>>;
+type FormErrors = Partial<Record<'company' | 'position' | 'url' | 'notes', string>>;
 
 export default function Home() {
     const [applications, setApplications] = useState<JobApplication[]>([]);
@@ -126,6 +125,7 @@ export default function Home() {
     const [jobUrl, setJobUrl] = useState<JobApplication['url']>('');
     const [saveStatus, setSaveStatus] = useState<JobApplication['status']>('SAVED');
     const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL'>('ALL');
+    const [notes, setNotes] = useState<string>('');
     const filteredApplications = selectedStatus === 'ALL'
         ? applications
         : applications.filter((application) => (application.status === selectedStatus));
@@ -150,14 +150,14 @@ export default function Home() {
             company: company.trim(),
             position: position.trim(),
             status: saveStatus,
-            url: jobUrl?.trim() || null
+            url: jobUrl?.trim() || null,
+            notes: notes?.trim() || null,
         };
         const response = await fetch('/api/applications', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(applicationInput)
         });
-
         if (!response.ok) {
             const errorData: { error?: string; issues?: { message: string; path?: string[]; }[]; } = await response.json();
             if (errorData?.issues?.[0]?.path?.length) {
@@ -178,6 +178,7 @@ export default function Home() {
         setCompany('');
         setPosition('');
         setJobUrl('');
+        setNotes('');
         setSelectedStatus("ALL");
         setSaveStatus('SAVED');
     };
@@ -245,8 +246,8 @@ export default function Home() {
     }, []);
 
     return (
-        <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-            <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
+        <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans bg-white dark:bg-black">
+            <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 dark:bg-black sm:items-start">
                 <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
                     <h1>我的求職追蹤</h1>
                     <form className="flex flex-wrap gap-4" onSubmit={handleSubmit} noValidate>
@@ -283,6 +284,20 @@ export default function Home() {
                             }}
                             type="url"
                         />
+                        <div>
+                            <label htmlFor="notes">備註：</label>
+                            <textarea
+                                id="notes"
+                                className="flex flex-col gap-2"
+                                placeholder="為職缺加上備註"
+                                onChange={(e) => {
+                                    setNotes(e.target.value);
+                                    setFormErrors((formErrors) => ({ ...formErrors, notes: undefined }));
+                                }}
+                                value={notes}
+                            ></textarea>
+                            {formErrors.notes && (<p className="text-sm text-red-600" role="alert">{formErrors.notes}</p>)}
+                        </div>
                         <div className="flex flex-wrap gap-2">
                             <label htmlFor="jobStatus">狀態：</label>
                             <select
@@ -298,7 +313,7 @@ export default function Home() {
                             </select>
                         </div>
                         <button
-                            className="rounded-md px-3 py-2 w-30 h-10 text-sm font-medium bg-zinc-900 text-white"
+                            className="rounded-md px-3 py-2 w-30 h-10 text-sm font-medium bg-blue-300 text-white"
                             type="submit">新增職缺
                         </button>
                         {errorMessage && (

@@ -16,7 +16,7 @@ export async function POST(request: Request) {
         }, { status: 400 });
     }
 
-    const { company, position, url, status } = result.data;
+    const { company, position, url, status, notes } = result.data;
     const application = await prisma.jobApplication.create({
         data: {
             company,
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
             status,
             appliedAt: body.appliedAt ?? null,
             nextActionAt: body.nextActionAt ?? null,
-            notes: body.notes ?? null,
+            notes,
         }
     });
 
