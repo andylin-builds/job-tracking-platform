@@ -16,15 +16,15 @@ export async function POST(request: Request) {
         }, { status: 400 });
     }
 
-    const { company, position, url, status, notes, appliedAt } = result.data;
+    const { company, position, url, status, notes, appliedAt, nextActionAt } = result.data;
     const application = await prisma.jobApplication.create({
         data: {
             company,
             position,
             url,
             status,
-            nextActionAt: body.nextActionAt ?? null,
             appliedAt,
+            nextActionAt,
             notes,
         }
     });

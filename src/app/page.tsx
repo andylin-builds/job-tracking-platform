@@ -63,7 +63,7 @@ function ApplicationCard({
     </article>;
 }
 
-type FilterStatus = JobStatus | 'ALL';
+type FilterStatus = JobStatus | 'ALL' | 'FOLLOW_UP';
 
 type FilterButtonProps = {
     label: string;
@@ -118,9 +118,9 @@ function FormField({
 // 所有職缺狀態
 const statusOptions: JobApplication['status'][] = ['SAVED', 'APPLIED', 'INTERVIEWING', 'OFFERED', 'REJECTED', 'WITHDRAWN'] as const;
 // 篩選按鈕
-const filterButtonOptions: (JobApplication['status'] | 'ALL')[] = ['ALL', 'SAVED', 'APPLIED', 'INTERVIEWING', 'OFFERED', 'REJECTED', 'WITHDRAWN'] as const;
+const filterButtonOptions: FilterStatus[] = ['ALL', 'SAVED', 'APPLIED', 'INTERVIEWING', 'OFFERED', 'REJECTED', 'WITHDRAWN', 'FOLLOW_UP'] as const;
 // 狀態說明文字
-const statusLabels: Record<JobApplication['status'] | 'ALL', string> = {
+const statusLabels: Record<FilterStatus, string> = {
     ALL: '全部',
     SAVED: '已收藏',
     APPLIED: '已投遞',
@@ -128,11 +128,18 @@ const statusLabels: Record<JobApplication['status'] | 'ALL', string> = {
     OFFERED: '已錄取',
     REJECTED: '已拒絕',
     WITHDRAWN: '已撤回',
+    FOLLOW_UP: '需要跟進'
 };
+// 結束狀態
+const terminalStatuses: JobStatus[] = ["OFFERED", "REJECTED", "WITHDRAWN"];
 
-type FormErrors = Partial<Record<'company' | 'position' | 'url' | 'notes' | 'appliedAt', string>>;
+type FormErrors = Partial<Record<'company' | 'position' | 'url' | 'notes' | 'appliedAt' | 'nextActionAt', string>>;
 
 export default function Home() {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    today.setHours(0, 0, 0, 0);
+    // jobs data
     const [applications, setApplications] = useState<JobApplication[]>([]);
     // inputArea
     const [company, setCompany] = useState<JobApplication['company']>('');
@@ -140,12 +147,23 @@ export default function Home() {
     const [jobUrl, setJobUrl] = useState<JobApplication['url']>('');
     const [saveStatus, setSaveStatus] = useState<JobApplication['status']>('SAVED');
     const [notes, setNotes] = useState<string>('');
-    const filteredApplications = selectedStatus === 'ALL'
-        ? applications
-        : applications.filter((application) => (application.status === selectedStatus));
     const [appliedAt, setAppliedAt] = useState<string>('');
+    const [nextActionAt, setNextActionAt] = useState<string>('');
     // filter btn
     const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL' | 'FOLLOW_UP'>('ALL');
+    // check next action before today
+    const isFollowUpDue = (application: JobApplication) => {
+        if (!application.nextActionAt) return false;
+        const nextActionDate = new Date(application.nextActionAt);
+        const nextActionDateOnly = new Date(nextActionDate.getFullYear(), nextActionDate.getMonth(), nextActionDate.getDate());
+        return (!terminalStatuses.includes(application.status) && nextActionDateOnly <= today);
+    };
+
+    const filteredApplications =
+        selectedStatus === "ALL" ? applications
+            : selectedStatus === "FOLLOW_UP" ? applications.filter(isFollowUpDue)
+                : applications.filter((application) => application.status === selectedStatus);
+
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [formErrors, setFormErrors] = useState<FormErrors>({});
 
@@ -198,6 +216,7 @@ export default function Home() {
         setJobUrl('');
         setNotes('');
         setAppliedAt('');
+        setNextActionAt('');
         setSelectedStatus("ALL");
         setSaveStatus('SAVED');
     };
@@ -311,6 +330,17 @@ export default function Home() {
                             onChange={(e) => {
                                 setAppliedAt(e.target.value);
                                 setFormErrors((formErrors) => ({ ...formErrors, appliedAt: undefined }));
+                            }}
+                            type="date"
+                        />
+                        <FormField
+                            label="跟進日期"
+                            inputId="nextActionAt"
+                            inputValue={nextActionAt ?? ''}
+                            errorMessage={formErrors.nextActionAt}
+                            onChange={(e) => {
+                                setNextActionAt(e.target.value);
+                                setFormErrors((formErrors) => ({ ...formErrors, nextActionAt: undefined }));
                             }}
                             type="date"
                         />

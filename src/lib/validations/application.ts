@@ -16,6 +16,7 @@ export const createApplicationSchema = z.object({
     status: jobStatusSchema.default('SAVED'),
     notes: z.string().trim().max(1000, "內容過長，請保持在 1000 字以內").nullable().optional(),
     appliedAt: z.coerce.date({ error: "日期格式不正確" }).nullable().optional(),
+    nextActionAt: z.coerce.date({ error: "日期格式不正確" }).nullable().optional(),
 });
 
 export const updateApplicationStatusSchema = z.object({
