@@ -149,6 +149,8 @@ export default function Home() {
     const [notes, setNotes] = useState<string>('');
     const [appliedAt, setAppliedAt] = useState<string>('');
     const [nextActionAt, setNextActionAt] = useState<string>('');
+    const [searchQuery, setSearchQuery] = useState("");
+    const normalizedQuery = searchQuery.trim().toLowerCase();
     // filter btn
     const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL' | 'FOLLOW_UP'>('ALL');
     // check next action before today
@@ -158,11 +160,17 @@ export default function Home() {
         const nextActionDateOnly = new Date(nextActionDate.getFullYear(), nextActionDate.getMonth(), nextActionDate.getDate());
         return (!terminalStatuses.includes(application.status) && nextActionDateOnly <= today);
     };
-
     const filteredApplications =
         selectedStatus === "ALL" ? applications
             : selectedStatus === "FOLLOW_UP" ? applications.filter(isFollowUpDue)
                 : applications.filter((application) => application.status === selectedStatus);
+
+    const searchedApplications =
+        normalizedQuery === "" ? filteredApplications
+            : filteredApplications.filter((application) =>
+                application.company.toLowerCase().includes(normalizedQuery) ||
+                application.position.toLowerCase().includes(normalizedQuery));
+
 
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [formErrors, setFormErrors] = useState<FormErrors>({});
@@ -381,6 +389,17 @@ export default function Home() {
                         )}
                     </form>
                     <div className="flex flex-wrap gap-2">
+                        <label htmlFor="searchQuery">搜尋：</label>
+                        <input
+                            className="w-50 rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
+                            id="searchQuery"
+                            placeholder="搜尋公司或職位"
+                            type="search"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
                         {
                             filterButtonOptions.map((status) => (
                                 <FilterButton
@@ -393,12 +412,12 @@ export default function Home() {
                             ))
                         }
                     </div>
-                    {filteredApplications.length === 0
+                    {searchedApplications.length === 0
                         ? (<p>目前沒有符合條件的職缺</p>)
-                        : <p>共有 {filteredApplications.length} 筆申請</p>
+                        : <p>共有 {searchedApplications.length} 筆申請</p>
                     }
                     <section className="flex w-full flex-col gap-4">
-                        {filteredApplications.map((app) => (
+                        {searchedApplications.map((app) => (
                             <ApplicationCard
                                 key={app.id}
                                 application={app}
