@@ -13,7 +13,7 @@ export const createApplicationSchema = z.object({
     company: z.string().trim().min(1, "公司名稱不可空白"),
     position: z.string().trim().min(1, "職位不可空白"),
     url: z.url("請輸入完整網址，例如 https://example.com").nullable().optional(),
-    status: jobStatusSchema.default('SAVED'),
+    status: jobStatusSchema.default("SAVED"),
     notes: z.string().trim().max(1000, "內容過長，請保持在 1000 字以內").nullable().optional(),
     appliedAt: z.coerce.date({ error: "日期格式不正確" }).nullable().optional(),
     nextActionAt: z.coerce.date({ error: "日期格式不正確" }).nullable().optional(),

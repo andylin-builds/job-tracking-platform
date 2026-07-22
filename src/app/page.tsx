@@ -3,11 +3,11 @@ import { JobApplication, JobStatus, statusColor } from "@/types/JobApplication";
 import { useState, useEffect } from "react";
 
 function DateTimeFormat(timeString: string): string {
-    return new Intl.DateTimeFormat('zh-TW', {
-        year: 'numeric',
-        month: 'numeric',
-        day: 'numeric',
-        timeZone: 'Asia/Taipei',
+    return new Intl.DateTimeFormat("zh-TW", {
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        timeZone: "Asia/Taipei",
     }).format(new Date(timeString));
 }
 
@@ -17,8 +17,8 @@ function ApplicationCard({
     onDeleteJob
 }: {
     application: JobApplication;
-    onStatusChange: (id: JobApplication['id'], newStatus: JobStatus) => void;
-    onDeleteJob: (id: JobApplication['id']) => void;
+    onStatusChange: (id: JobApplication["id"], newStatus: JobStatus) => void;
+    onDeleteJob: (id: JobApplication["id"]) => void;
 }) {
     return <article className="w-full rounded-lg border p-4">
         <h2>公司名稱：{application.company}</h2>
@@ -40,13 +40,13 @@ function ApplicationCard({
         </div>
         {application.notes && (<p className="text-sm px-2 py-2 font-medium text-white">備註：{application.notes}</p>)}
 
-        <p>應徵日期：{application.appliedAt ? DateTimeFormat(application.appliedAt) : '尚未應徵'}
+        <p>應徵日期：{application.appliedAt ? DateTimeFormat(application.appliedAt) : "尚未應徵"}
         </p>
         {application.nextActionAt && (
             <p>跟進日期：{DateTimeFormat(application.nextActionAt)}</p>
         )}
         <div className="flex flex-wrap gap-4">
-            {application.url !== '' && application.url !== null
+            {application.url !== "" && application.url !== null
                 ? <a
                     className="inline-flex min-w-24 items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
                     href={application.url}
@@ -63,7 +63,7 @@ function ApplicationCard({
     </article>;
 }
 
-type FilterStatus = JobStatus | 'ALL' | 'FOLLOW_UP';
+type FilterStatus = JobStatus | "ALL" | "FOLLOW_UP";
 
 type FilterButtonProps = {
     label: string;
@@ -80,7 +80,7 @@ function FilterButton({
 }: FilterButtonProps) {
     const isSelect = selectedStatus === value;
     return <button
-        type='button'
+        type="button"
         className={`rounded-md px-3 py-2 text-sm font-medium ${isSelect
             ? "bg-yellow-100 text-yellow-800 border border-yellow-300"
             : "bg-zinc-900 text-white"}`
@@ -116,24 +116,24 @@ function FormField({
 }
 
 // 所有職缺狀態
-const statusOptions: JobApplication['status'][] = ['SAVED', 'APPLIED', 'INTERVIEWING', 'OFFERED', 'REJECTED', 'WITHDRAWN'] as const;
+const statusOptions: JobApplication["status"][] = ["SAVED", "APPLIED", "INTERVIEWING", "OFFERED", "REJECTED", "WITHDRAWN"] as const;
 // 篩選按鈕
-const filterButtonOptions: FilterStatus[] = ['ALL', 'SAVED', 'APPLIED', 'INTERVIEWING', 'OFFERED', 'REJECTED', 'WITHDRAWN', 'FOLLOW_UP'] as const;
+const filterButtonOptions: FilterStatus[] = ["ALL", "SAVED", "APPLIED", "INTERVIEWING", "OFFERED", "REJECTED", "WITHDRAWN", "FOLLOW_UP"] as const;
 // 狀態說明文字
 const statusLabels: Record<FilterStatus, string> = {
-    ALL: '全部',
-    SAVED: '已收藏',
-    APPLIED: '已投遞',
-    INTERVIEWING: '面試中',
-    OFFERED: '已錄取',
-    REJECTED: '已拒絕',
-    WITHDRAWN: '已撤回',
-    FOLLOW_UP: '需要跟進'
+    ALL: "全部",
+    SAVED: "已收藏",
+    APPLIED: "已投遞",
+    INTERVIEWING: "面試中",
+    OFFERED: "已錄取",
+    REJECTED: "已拒絕",
+    WITHDRAWN: "已撤回",
+    FOLLOW_UP: "需要跟進"
 };
 // 結束狀態
 const terminalStatuses: JobStatus[] = ["OFFERED", "REJECTED", "WITHDRAWN"];
 
-type FormErrors = Partial<Record<'company' | 'position' | 'url' | 'notes' | 'appliedAt' | 'nextActionAt', string>>;
+type FormErrors = Partial<Record<"company" | "position" | "url" | "notes" | "appliedAt" | "nextActionAt", string>>;
 
 export default function Home() {
     const now = new Date();
@@ -142,17 +142,17 @@ export default function Home() {
     // jobs data
     const [applications, setApplications] = useState<JobApplication[]>([]);
     // inputArea
-    const [company, setCompany] = useState<JobApplication['company']>('');
-    const [position, setPosition] = useState<JobApplication['position']>('');
-    const [jobUrl, setJobUrl] = useState<JobApplication['url']>('');
-    const [saveStatus, setSaveStatus] = useState<JobApplication['status']>('SAVED');
-    const [notes, setNotes] = useState<string>('');
-    const [appliedAt, setAppliedAt] = useState<string>('');
-    const [nextActionAt, setNextActionAt] = useState<string>('');
+    const [company, setCompany] = useState<JobApplication["company"]>("");
+    const [position, setPosition] = useState<JobApplication["position"]>("");
+    const [jobUrl, setJobUrl] = useState<JobApplication["url"]>("");
+    const [saveStatus, setSaveStatus] = useState<JobApplication["status"]>("SAVED");
+    const [notes, setNotes] = useState<string>("");
+    const [appliedAt, setAppliedAt] = useState<string>("");
+    const [nextActionAt, setNextActionAt] = useState<string>("");
     const [searchQuery, setSearchQuery] = useState("");
     const normalizedQuery = searchQuery.trim().toLowerCase();
     // filter btn
-    const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'ALL' | 'FOLLOW_UP'>('ALL');
+    const [selectedStatus, setSelectedStatus] = useState<JobStatus | "ALL" | "FOLLOW_UP">("ALL");
     // check next action before today
     const isFollowUpDue = (application: JobApplication) => {
         if (!application.nextActionAt) return false;
@@ -160,6 +160,15 @@ export default function Home() {
         const nextActionDateOnly = new Date(nextActionDate.getFullYear(), nextActionDate.getMonth(), nextActionDate.getDate());
         return (!terminalStatuses.includes(application.status) && nextActionDateOnly <= today);
     };
+
+    const statistics = [
+        { label: "總職缺", value: applications.length, className: "border-zinc-600 bg-zinc-800" },
+        { label: "已投遞", value: applications.filter((application) => application.status === "APPLIED").length, className: "border-purple-700 bg-purple-950" },
+        { label: "面試中", value: applications.filter((application) => application.status === "INTERVIEWING").length, className: "border-blue-600 bg-blue-950" },
+        { label: "需要跟進", value: applications.filter(isFollowUpDue).length, className: "border-pink-700 bg-pink-950" },
+        { label: "已錄取", value: applications.filter((application) => application.status === "OFFERED").length, className: "border-green-600 bg-green-950" }
+    ];
+
     const filteredApplications =
         selectedStatus === "ALL" ? applications
             : selectedStatus === "FOLLOW_UP" ? applications.filter(isFollowUpDue)
@@ -180,11 +189,11 @@ export default function Home() {
         setErrorMessage(null);
         setFormErrors({});
 
-        if (company.trim() === '') {
+        if (company.trim() === "") {
             setFormErrors({ company: "公司名稱不可空白" });
             return;
         }
-        if (position.trim() === '') {
+        if (position.trim() === "") {
             setFormErrors({ position: "職位不可空白" });
             return;
         }
@@ -197,9 +206,9 @@ export default function Home() {
             notes: notes?.trim() || null,
             appliedAt: appliedAt?.trim() || null,
         };
-        const response = await fetch('/api/applications', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/applications", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(applicationInput)
         });
         if (!response.ok) {
@@ -219,23 +228,23 @@ export default function Home() {
 
         const createdApplication: JobApplication = await response.json();
         setApplications((app) => [...app, createdApplication]);
-        setCompany('');
-        setPosition('');
-        setJobUrl('');
-        setNotes('');
-        setAppliedAt('');
-        setNextActionAt('');
+        setCompany("");
+        setPosition("");
+        setJobUrl("");
+        setNotes("");
+        setAppliedAt("");
+        setNextActionAt("");
         setSelectedStatus("ALL");
-        setSaveStatus('SAVED');
+        setSaveStatus("SAVED");
     };
 
     const handleStatusChange = async (
-        id: JobApplication['id'],
+        id: JobApplication["id"],
         newStatus: JobStatus
     ) => {
         const response = await fetch(`/api/applications/${id}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ status: newStatus })
         });
 
@@ -260,14 +269,14 @@ export default function Home() {
         );
     };
 
-    const handleDeleteJob = async (id: JobApplication['id']) => {
-        const response = await fetch(`/api/applications/${id}`, { method: 'DELETE' });
+    const handleDeleteJob = async (id: JobApplication["id"]) => {
+        const response = await fetch(`/api/applications/${id}`, { method: "DELETE" });
         if (!response.ok) {
             const errorData: { error?: string; issues?: { message: string; }[]; } = await response.json();
             setErrorMessage(
                 errorData?.issues?.[0]?.message
                 ?? errorData.error
-                ?? '刪除職缺失敗!'
+                ?? "刪除職缺失敗!"
             );
             return;
         }
@@ -284,8 +293,8 @@ export default function Home() {
                 const data = await response.json();
                 setApplications(data);
             } catch (err) {
-                setErrorMessage('資料讀取失敗!');
-                console.warn('Load Applications Error: ', err);
+                setErrorMessage("資料讀取失敗!");
+                console.warn("Load Applications Error: ", err);
             }
         }
         loadApplications();
@@ -322,7 +331,7 @@ export default function Home() {
                         <FormField
                             label="連結："
                             inputId="url"
-                            inputValue={jobUrl ?? ''}
+                            inputValue={jobUrl ?? ""}
                             errorMessage={formErrors.url}
                             onChange={(e) => {
                                 setJobUrl(e.target.value);
@@ -333,7 +342,7 @@ export default function Home() {
                         <FormField
                             label="應徵日期"
                             inputId="appliedAt"
-                            inputValue={appliedAt ?? ''}
+                            inputValue={appliedAt ?? ""}
                             errorMessage={formErrors.appliedAt}
                             onChange={(e) => {
                                 setAppliedAt(e.target.value);
@@ -344,7 +353,7 @@ export default function Home() {
                         <FormField
                             label="跟進日期"
                             inputId="nextActionAt"
-                            inputValue={nextActionAt ?? ''}
+                            inputValue={nextActionAt ?? ""}
                             errorMessage={formErrors.nextActionAt}
                             onChange={(e) => {
                                 setNextActionAt(e.target.value);
@@ -372,7 +381,7 @@ export default function Home() {
                                 id="jobStatus"
                                 name="status"
                                 value={saveStatus}
-                                onChange={(e) => setSaveStatus(e.target.value as JobApplication['status'])}>
+                                onChange={(e) => setSaveStatus(e.target.value as JobApplication["status"])}>
                                 {
                                     statusOptions.map((status) => (
                                         <option key={status} value={status}>{statusLabels[status]}</option>
@@ -412,9 +421,19 @@ export default function Home() {
                             ))
                         }
                     </div>
+                    <section aria-label="職缺統計" className="grid w-full grid-cols-2 gap-4 md:grid-cols-5">
+                        {statistics.map((statistic) =>
+                            <article
+                                key={statistic.label}
+                                className={`rounded-lg border p-4 ${statistic.className}`}>
+                                <h2 className="text-sm text-zinc-300 text-center">{statistic.label}</h2>
+                                <p className="mt-2 text-3xl font-bold text-center">{statistic.value}</p>
+                            </article>
+                        )}
+                    </section>
                     {searchedApplications.length === 0
                         ? (<p>目前沒有符合條件的職缺</p>)
-                        : <p>共有 {searchedApplications.length} 筆申請</p>
+                        : <p>共有 {searchedApplications.length} 筆職缺資料</p>
                     }
                     <section className="flex w-full flex-col gap-4">
                         {searchedApplications.map((app) => (

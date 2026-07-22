@@ -1,6 +1,6 @@
-import 'server-only';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../../generated/prisma/client';
+import "server-only";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../../generated/prisma/client";
 
 // 取得 .env 的資料庫連線字串
 const connectionString = process.env.DATABASE_URL;
