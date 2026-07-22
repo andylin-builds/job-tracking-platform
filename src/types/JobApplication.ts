@@ -22,3 +22,14 @@ export type JobApplication = {
     createdAt: string;
     updatedAt: string;
 };
+
+export type ApplicationEventType = 'APPLIED' | 'FOLLOW_UP' | 'INTERVIEW' | 'NOTE';
+
+export type ApplicationEvent = {
+    id: number;
+    applicationId: number;
+    type: ApplicationEventType;
+    note?: string;
+    occurredAt: string;
+    createdAt: string;
+};

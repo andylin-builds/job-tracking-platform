@@ -32,4 +32,23 @@ model JobApplication {
     notes String?
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
+
+    events ApplicationEvent[]
+}
+
+enum ApplicationEventType {
+    APPLIED
+    FOLLOW_UP
+    INTERVIEW
+    NOTE
+}
+
+model ApplicationEvent {
+    id Int @id @default(autoincrement())
+    applicationId Int
+    application JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+    type ApplicationEventType
+    note String?
+    occurredAt DateTime @default(now())
+    createdAt DateTime @default(now())
 }
