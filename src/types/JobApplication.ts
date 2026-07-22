@@ -29,7 +29,7 @@ export type ApplicationEvent = {
     id: number;
     applicationId: number;
     type: ApplicationEventType;
-    note?: string;
+    note: string | null;
     occurredAt: string;
     createdAt: string;
 };
