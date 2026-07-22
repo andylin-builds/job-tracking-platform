@@ -2,6 +2,24 @@ import { prisma } from "@/lib/prisma";
 import { updateApplicationStatusSchema } from "@/lib/validations/application";
 import { Prisma } from "../../../../../generated/prisma/client";
 
+export async function GET(
+    _request: Request,
+    context: RouteContext<"/api/applications/[id]">
+) {
+    const { id } = await context.params;
+    const applicationId = Number(id);
+
+    if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
+        return Response.json({ error: "職缺 id 格式不正確" }, { status: 400 });
+    }
+    const application = await prisma.jobApplication.findUnique({ where: { id: applicationId } });
+
+    if (!application) {
+        return Response.json(null, { status: 404 });
+    }
+    return Response.json(application, { status: 200 });
+}
+
 export async function PATCH(
     request: Request,
     context: RouteContext<"/api/applications/[id]">
