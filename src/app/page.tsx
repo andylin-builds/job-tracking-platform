@@ -1,15 +1,8 @@
 "use client";
+import { DateTimeFormat } from "@/lib/formatDate";
 import { JobApplication, JobStatus, statusColor } from "@/types/JobApplication";
+import Link from "next/link";
 import { useState, useEffect } from "react";
-
-function DateTimeFormat(timeString: string): string {
-    return new Intl.DateTimeFormat("zh-TW", {
-        year: "numeric",
-        month: "numeric",
-        day: "numeric",
-        timeZone: "Asia/Taipei",
-    }).format(new Date(timeString));
-}
 
 function ApplicationCard({
     application,
@@ -40,11 +33,13 @@ function ApplicationCard({
         </div>
         {application.notes && (<p className="text-sm px-2 py-2 font-medium text-white">備註：{application.notes}</p>)}
 
-        <p>應徵日期：{application.appliedAt ? DateTimeFormat(application.appliedAt) : "尚未應徵"}
-        </p>
+        <p>應徵日期：{application.appliedAt ? DateTimeFormat(application.appliedAt) : "尚未應徵"}</p>
         {application.nextActionAt && (
             <p>跟進日期：{DateTimeFormat(application.nextActionAt)}</p>
         )}
+        <div>
+            <Link href={`/applications/${application.id}`}>查看詳情</Link>
+        </div>
         <div className="flex flex-wrap gap-4">
             {application.url !== "" && application.url !== null
                 ? <a
