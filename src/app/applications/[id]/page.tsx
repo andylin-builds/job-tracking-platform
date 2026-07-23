@@ -24,9 +24,45 @@ export default function ApplicationDetailPage() {
     const [eventStatus, setEventStatus] = useState<ApplicationEventType>('APPLIED');
     const [note, setNote] = useState<string>("");
 
+    const [isEditing, setIsEditing] = useState(false);
+    const [editError, setEditError] = useState("");
+    const [company, setCompany] = useState("");
+    const [position, setPosition] = useState("");
+
+    const handleEditSubmit = async () => {
+        if (company.trim() === "") {
+            setEditError("公司名稱不可空白");
+            return;
+        }
+        if (position.trim() === "") {
+            setEditError("職位不可空白");
+            return;
+        }
+
+        const newApplicationData = { company, position };
+
+        try {
+            const response = await fetch(`/api/applications/${id}`, {
+                method: 'PATCH',
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(newApplicationData)
+            });
+
+            if (!response.ok) {
+                setEditError("更新職缺失敗，請稍後再試");
+                return;
+            }
+
+            const updatedApplication = await response.json();
+            setApplication(updatedApplication);
+            setIsEditing(false);
+        } catch {
+            setEditError("更新職缺失敗，請稍後再試");
+        }
+    };
+
     const [eventError, setEventError] = useState<string>("");
     const [isSubmittingEvent, setIsSubmittingEvent] = useState(false);
-
 
     const handleApplicationEvent = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -112,22 +148,82 @@ export default function ApplicationDetailPage() {
     return (
         <div>
             <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">
-                <div>
-                    <Link href={"/"} className="rounded-lg border border-zinc-700 p-2 bg-cyan-200 w-fit text-sm text-stone-900 hover:text-zinc-600">{"返回職缺列表"}</Link>
+                <div className="flex items-center justify-between gap-4">
+                    <Link href={"/"} className="rounded-lg border border-zinc-700 p-2 bg-cyan-200 w-fit text-sm text-stone-900 hover:text-zinc-600">返回職缺列表</Link>
+                    {!isEditing ? (
+                        <button
+                            className="rounded-md bg-emerald-600 font-medium px-4 py-2 ml-auto"
+                            type="button"
+                            onClick={() => {
+                                setCompany(application.company);
+                                setPosition(application.position);
+                                setIsEditing(true);
+                                setEditError("");
+                            }}
+                        >{"編輯"}</button>
+                    ) : null}
                 </div>
                 <header className="flex flex-col gap-3">
-                    <div className="flex flex-wrap items-center gap-6">
-                        <h1 className="text-3xl font-bold">
-                            公司名稱：{application.company}
-                        </h1>
-                        <span className={`${statusColor[application.status]} px-4 py-2`}>狀態：{application.status}</span>
-                    </div>
-                    <h2 className="text-lg text-zinc-300">職位：{application.position}</h2>
+                    {editError && (<p className="mt-3 text-sm text-red-400" role="alert">{editError}</p>)}
+                    {isEditing ? (
+                        <form
+                            className="grid grid-cols-1 gap-4 md:grid-cols-2"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                handleEditSubmit();
+                            }}
+                        >
+                            <div className="flex flex-col gap-2">
+                                <label className="text-sm text-zinc-400" htmlFor="company">公司名稱</label>
+                                <input
+                                    className="w-50 rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
+                                    id="company"
+                                    name="company"
+                                    value={company}
+                                    onChange={(e) => setCompany(e.target.value)}
+                                />
+                            </div>
+
+                            <div className="flex flex-col gap-2">
+                                <label className="text-sm text-zinc-400" htmlFor="position">職位</label>
+                                <input
+                                    className="w-50 rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
+                                    id="position"
+                                    name="position"
+                                    value={position}
+                                    onChange={(e) => setPosition(e.target.value)}
+                                />
+                            </div>
+
+                            <div className="flex justify-end gap-3 md:col-span-2">
+                                <button
+                                    className="rounded-md bg-red-700 px-4 py-2 font-medium"
+                                    type="button"
+                                    onClick={() => setIsEditing(false)}
+                                >取消</button>
+                                <button
+                                    className="rounded-md bg-emerald-600 px-4 py-2 font-medium"
+                                    type="submit"
+                                >確認</button>
+                            </div>
+                        </form>
+                    ) : (
+                        <div>
+                            {/** 原本職缺欄位 */}
+                            <div className="flex flex-wrap items-center gap-6">
+                                <h1 className="text-3xl font-bold">
+                                    公司名稱：{application.company}
+                                </h1>
+                                <span className={`${statusColor[application.status]} px-4 py-2`}>狀態：{application.status}</span>
+                            </div>
+                            <h2 className="text-lg text-zinc-300">職位：{application.position}</h2>
+                        </div>
+                    )}
                 </header>
                 <div>
                     <div className="flex flex-col gap-2">
-                        <article className="mt-6 rounded-lg border border-zinc-700 bg-zinc-900 p-6">
-                            <h2 className="mb-4 text-xl font-semibold text-zinc-100">
+                        <article className="rounded-lg border border-zinc-700 bg-zinc-900 p-6">
+                            <h2 className="text-xl font-semibold text-zinc-100">
                                 職缺資訊
                             </h2>
                             <dl>
@@ -150,7 +246,7 @@ export default function ApplicationDetailPage() {
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 href={application.url}>查看職缺</a>
-                                            : <span className="rounded-md min-w-24 py-2 text-sm bg-zinc-800 text-white text-center">尚無連結</span>}
+                                            : <span className="rounded-md min-w-24 px-4 py-2 text-sm bg-zinc-800 text-white text-center">尚無連結</span>}
                                     </dd>
                                 </div>
                             </dl>

@@ -1,6 +1,6 @@
 "use client";
 import { DateTimeFormat } from "@/lib/formatDate";
-import { JobApplication, JobStatus, statusColor } from "@/types/JobApplication";
+import { filterButtonOptions, FilterStatus, JobApplication, JobStatus, statusColor, statusLabels, statusOptions } from "@/types/JobApplication";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 
@@ -58,8 +58,6 @@ function ApplicationCard({
     </article>;
 }
 
-type FilterStatus = JobStatus | "ALL" | "FOLLOW_UP";
-
 type FilterButtonProps = {
     label: string;
     value: FilterStatus;
@@ -110,21 +108,6 @@ function FormField({
     </div>;
 }
 
-// 所有職缺狀態
-const statusOptions: JobApplication["status"][] = ["SAVED", "APPLIED", "INTERVIEWING", "OFFERED", "REJECTED", "WITHDRAWN"] as const;
-// 篩選按鈕
-const filterButtonOptions: FilterStatus[] = ["ALL", "SAVED", "APPLIED", "INTERVIEWING", "OFFERED", "REJECTED", "WITHDRAWN", "FOLLOW_UP"] as const;
-// 狀態說明文字
-const statusLabels: Record<FilterStatus, string> = {
-    ALL: "全部",
-    SAVED: "已收藏",
-    APPLIED: "已投遞",
-    INTERVIEWING: "面試中",
-    OFFERED: "已錄取",
-    REJECTED: "已拒絕",
-    WITHDRAWN: "已撤回",
-    FOLLOW_UP: "需要跟進"
-};
 // 結束狀態
 const terminalStatuses: JobStatus[] = ["OFFERED", "REJECTED", "WITHDRAWN"];
 

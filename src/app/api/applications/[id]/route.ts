@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { updateApplicationStatusSchema } from "@/lib/validations/application";
+import { updateApplicationSchema } from "@/lib/validations/application";
 import { Prisma } from "../../../../../generated/prisma/client";
 
 export async function GET(
@@ -32,10 +32,10 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const result = updateApplicationStatusSchema.safeParse(body);
+    const result = updateApplicationSchema.safeParse(body);
     if (!result.success) {
         return Response.json({
-            error: "輸入資料不正確",
+            error: "輸入資訊不正確",
             issues: result.error.issues,
         }, { status: 400 });
     }
@@ -43,7 +43,7 @@ export async function PATCH(
     try {
         const application = await prisma.jobApplication.update({
             where: { id: applicationId },
-            data: { status: result.data.status }
+            data: result.data
         });
         return Response.json(application, { status: 200 });
 

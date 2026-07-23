@@ -1,5 +1,10 @@
-
-export type JobStatus = "SAVED" | "APPLIED" | "INTERVIEWING" | "OFFERED" | "REJECTED" | "WITHDRAWN";
+export type JobStatus =
+    | "SAVED"
+    | "APPLIED"
+    | "INTERVIEWING"
+    | "OFFERED"
+    | "REJECTED"
+    | "WITHDRAWN";
 
 export const statusColor: Record<JobStatus, string> = {
     SAVED: "rounded-full px-2 py-1 text-sm bg-yellow-100 text-yellow-800",
@@ -23,7 +28,11 @@ export type JobApplication = {
     updatedAt: string;
 };
 
-export type ApplicationEventType = 'APPLIED' | 'FOLLOW_UP' | 'INTERVIEW' | 'NOTE';
+export type ApplicationEventType =
+    | "APPLIED"
+    | "FOLLOW_UP"
+    | "INTERVIEW"
+    | "NOTE";
 
 export type ApplicationEvent = {
     id: number;
@@ -33,3 +42,40 @@ export type ApplicationEvent = {
     occurredAt: string;
     createdAt: string;
 };
+
+// 篩選按鈕型別
+export type FilterStatus = JobStatus | "ALL" | "FOLLOW_UP";
+
+// 所有職缺狀態
+export const statusOptions: JobApplication["status"][] = [
+    "SAVED",
+    "APPLIED",
+    "INTERVIEWING",
+    "OFFERED",
+    "REJECTED",
+    "WITHDRAWN",
+] as const;
+
+// 篩選按鈕
+export const filterButtonOptions: FilterStatus[] = [
+    "ALL",
+    "SAVED",
+    "APPLIED",
+    "INTERVIEWING",
+    "OFFERED",
+    "REJECTED",
+    "WITHDRAWN",
+    "FOLLOW_UP",
+] as const;
+
+// 狀態說明文字
+export const statusLabels: Record<FilterStatus, string> = {
+    ALL: "全部",
+    SAVED: "已收藏",
+    APPLIED: "已投遞",
+    INTERVIEWING: "面試中",
+    OFFERED: "已錄取",
+    REJECTED: "已拒絕",
+    WITHDRAWN: "已撤回",
+    FOLLOW_UP: "需要跟進",
+} as const;
