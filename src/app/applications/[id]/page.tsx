@@ -1,33 +1,33 @@
 "use client";
-import { DateTimeFormat } from "@/lib/formatDate";
-import { ApplicationEvent, ApplicationEventType, JobApplication, statusColor } from "@/types/JobApplication";
+import ApplicationEventTimeline from "@/components/ApplicationEventTimeline";
+import ApplicationInfoCard from "@/components/ApplicationInfoCard";
+import EditApplicationForm from "@/components/EditApplicationForm";
+import StatusBadge from "@/components/StatusBadge";
+import { ApplicationEvent, ApplicationEventType, JobApplication } from "@/types/JobApplication";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const eventLabels: Record<ApplicationEventType, string> = {
-    APPLIED: "已投遞",
-    FOLLOW_UP: "跟進",
-    INTERVIEW: "面試",
-    NOTE: "備註",
-};
-
-const eventOptions: ApplicationEventType[] = ["APPLIED", "FOLLOW_UP", "INTERVIEW", "NOTE"];
-
 export default function ApplicationDetailPage() {
-    const [isLoading, setIsLoading] = useState(true);
-    const [application, setApplication] = useState<JobApplication | null>(null);
-    const [errorMessage, setErrorMessage] = useState("");
     const params = useParams<{ id: string; }>();
     const id = params.id;
+
+    const [isLoading, setIsLoading] = useState(true);
+    const [isEditing, setIsEditing] = useState(false);
+    const [isSubmittingEvent, setIsSubmittingEvent] = useState(false);
+    const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+
+    const [errorMessage, setErrorMessage] = useState("");
+    const [editError, setEditError] = useState("");
+    const [eventError, setEventError] = useState("");
+
     const [events, setEvents] = useState<ApplicationEvent[]>([]);
     const [eventStatus, setEventStatus] = useState<ApplicationEventType>('APPLIED');
-    const [note, setNote] = useState<string>("");
 
-    const [isEditing, setIsEditing] = useState(false);
-    const [editError, setEditError] = useState("");
+    const [application, setApplication] = useState<JobApplication | null>(null);
     const [company, setCompany] = useState("");
     const [position, setPosition] = useState("");
+    const [note, setNote] = useState("");
 
     const handleEditSubmit = async () => {
         if (company.trim() === "") {
@@ -39,6 +39,7 @@ export default function ApplicationDetailPage() {
             return;
         }
 
+        setIsSubmittingEdit(true);
         const newApplicationData = { company, position };
 
         try {
@@ -58,11 +59,10 @@ export default function ApplicationDetailPage() {
             setIsEditing(false);
         } catch {
             setEditError("更新職缺失敗，請稍後再試");
+        } finally {
+            setIsSubmittingEdit(false);
         }
     };
-
-    const [eventError, setEventError] = useState<string>("");
-    const [isSubmittingEvent, setIsSubmittingEvent] = useState(false);
 
     const handleApplicationEvent = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -166,47 +166,16 @@ export default function ApplicationDetailPage() {
                 <header className="flex flex-col gap-3">
                     {editError && (<p className="mt-3 text-sm text-red-400" role="alert">{editError}</p>)}
                     {isEditing ? (
-                        <form
-                            className="grid grid-cols-1 gap-4 md:grid-cols-2"
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                handleEditSubmit();
-                            }}
-                        >
-                            <div className="flex flex-col gap-2">
-                                <label className="text-sm text-zinc-400" htmlFor="company">公司名稱</label>
-                                <input
-                                    className="w-50 rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
-                                    id="company"
-                                    name="company"
-                                    value={company}
-                                    onChange={(e) => setCompany(e.target.value)}
-                                />
-                            </div>
-
-                            <div className="flex flex-col gap-2">
-                                <label className="text-sm text-zinc-400" htmlFor="position">職位</label>
-                                <input
-                                    className="w-50 rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
-                                    id="position"
-                                    name="position"
-                                    value={position}
-                                    onChange={(e) => setPosition(e.target.value)}
-                                />
-                            </div>
-
-                            <div className="flex justify-end gap-3 md:col-span-2">
-                                <button
-                                    className="rounded-md bg-red-700 px-4 py-2 font-medium"
-                                    type="button"
-                                    onClick={() => setIsEditing(false)}
-                                >取消</button>
-                                <button
-                                    className="rounded-md bg-emerald-600 px-4 py-2 font-medium"
-                                    type="submit"
-                                >確認</button>
-                            </div>
-                        </form>
+                        <EditApplicationForm
+                            company={company}
+                            position={position}
+                            onSubmit={handleEditSubmit}
+                            setCompany={setCompany}
+                            setPosition={setPosition}
+                            onCancel={() => setIsEditing(false)}
+                            onClearError={() => setEditError("")}
+                            isSubmitting={isSubmittingEdit}
+                        />
                     ) : (
                         <div>
                             {/** 原本職缺欄位 */}
@@ -214,7 +183,7 @@ export default function ApplicationDetailPage() {
                                 <h1 className="text-3xl font-bold">
                                     公司名稱：{application.company}
                                 </h1>
-                                <span className={`${statusColor[application.status]} px-4 py-2`}>狀態：{application.status}</span>
+                                <StatusBadge status={application.status} />
                             </div>
                             <h2 className="text-lg text-zinc-300">職位：{application.position}</h2>
                         </div>
@@ -222,105 +191,30 @@ export default function ApplicationDetailPage() {
                 </header>
                 <div>
                     <div className="flex flex-col gap-2">
-                        <article className="rounded-lg border border-zinc-700 bg-zinc-900 p-6">
-                            <h2 className="text-xl font-semibold text-zinc-100">
-                                職缺資訊
-                            </h2>
-                            <dl>
-                                <div className="flex items-center justify-between border-b border-zinc-700 py-3">
-                                    <dt className="text-sm text-zinc-400">應徵日期：</dt>
-                                    <dd className="text-right text-zinc-100">{application.appliedAt ? DateTimeFormat(application.appliedAt) : "尚未應徵"}</dd>
-                                </div>
-
-                                <div className="flex items-center justify-between border-b border-zinc-700 py-3">
-                                    <dt className="text-sm text-zinc-400">跟進日期：</dt>
-                                    <dd className="text-right text-zinc-100">{application.nextActionAt ? DateTimeFormat(application.nextActionAt) : "尚未設定"}</dd>
-                                </div>
-
-                                <div className="flex items-center justify-between py-3">
-                                    <dt className="text-sm text-zinc-400">職缺連結：</dt>
-                                    <dd className="max-w-[65%] text-right text-zinc-100">
-                                        {application.url
-                                            ? <a
-                                                className="inline-flex min-w-24 items-center justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                href={application.url}>查看職缺</a>
-                                            : <span className="rounded-md min-w-24 px-4 py-2 text-sm bg-zinc-800 text-white text-center">尚無連結</span>}
-                                    </dd>
-                                </div>
-                            </dl>
-                        </article>
+                        <ApplicationInfoCard
+                            application={application}
+                        />
                     </div>
                 </div>
                 <div>
                     <article className="rounded-lg border border-zinc-700 bg-zinc-900 p-6">
-                        <h2 className="text-lg font-semibold">備註</h2>
+                        <h2 className="text-lg font-semibold">職缺備註</h2>
                         <p className="mt-3 whitespace-pre-wrap text-zinc-300">
-                            {application.notes ?? "無備註"}
+                            {application.notes?.trim() || "無備註"}
                         </p>
                     </article>
                 </div>
                 <div>
-                    <section className="rounded-lg border border-zinc-700 bg-zinc-900 p-6">
-                        <h2 className="text-lg font-semibold text-zinc-100">事件時間軸</h2>
-                        <form className="grid grid-cols-1 gap-4 md:grid-cols-2" onSubmit={handleApplicationEvent} noValidate>
-                            <div className="flex flex-col gap-2">
-                                <label htmlFor="eventsOption">新增事件：</label>
-                                <select
-                                    id="eventsOption"
-                                    name="eventsOption"
-                                    value={eventStatus}
-                                    onChange={(e) => (setEventStatus(e.target.value as ApplicationEventType))}
-                                >{eventOptions.map((status) => (
-                                    <option key={status} value={status}>{eventLabels[status]}</option>
-                                ))}</select>
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <label htmlFor="eventNote">備註：</label>
-                                <textarea
-                                    className="min-h-24 w-full rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
-                                    id="eventNote"
-                                    placeholder="備註..."
-                                    value={note}
-                                    onChange={(e) => setNote(e.target.value)}
-                                ></textarea>
-                            </div>
-                            <button
-                                className="rounded-md bg-sky-500 px-3 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-                                type="submit"
-                                disabled={isSubmittingEvent}
-                            >{isSubmittingEvent ? "新增中..." : "新增事件"}
-                            </button>
-                        </form>
-                        {eventError && (<p className="mt-3 text-sm text-red-400" role="alert">{eventError}</p>)}
-                        {events.length === 0
-                            ? (<p className="mt-4 text-sm text-zinc-400">目前還沒有事件紀錄</p>)
-                            : (
-                                <div className="mt-6 flex flex-col gap-5 border-l border-zinc-700 pl-6">
-                                    {events.map((event) => (
-                                        <article
-                                            key={event.id}
-                                            className="relative rounded-lg border border-zinc-700 bg-zinc-800 p-4"
-                                        >
-                                            <span className="absolute -left-[31px] top-5 h-3 w-3 rounded-full border-2 border-zinc-900 bg-cyan-400" />
-
-                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                <h3 className="font-semibold text-cyan-300">{eventLabels[event.type]}</h3>
-                                                <time
-                                                    dateTime={event.occurredAt}
-                                                    className="text-sm text-zinc-400"
-                                                >{DateTimeFormat(event.occurredAt)}</time>
-                                            </div>
-
-                                            <p className="mt-3 whitespace-pre-wrap text-sm text-zinc-300">
-                                                {event.note ?? "沒有備註"}
-                                            </p>
-                                        </article>
-                                    ))}
-                                </div>
-                            )}
-                    </section>
+                    <ApplicationEventTimeline
+                        eventStatus={eventStatus}
+                        setEventStatus={setEventStatus}
+                        onSubmit={handleApplicationEvent}
+                        isSubmittingEvent={isSubmittingEvent}
+                        note={note}
+                        setNote={setNote}
+                        eventError={eventError}
+                        events={events}
+                    />
                 </div>
             </main>
         </div>

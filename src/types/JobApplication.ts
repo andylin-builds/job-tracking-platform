@@ -7,12 +7,12 @@ export type JobStatus =
     | "WITHDRAWN";
 
 export const statusColor: Record<JobStatus, string> = {
-    SAVED: "rounded-full px-2 py-1 text-sm bg-yellow-100 text-yellow-800",
-    APPLIED: "rounded-full px-2 py-1 text-sm bg-purple-100 text-purple-800",
-    INTERVIEWING: "rounded-full px-2 py-1 text-sm bg-blue-100 text-blue-800",
-    OFFERED: "rounded-full px-2 py-1 text-sm bg-green-100 text-green-800",
-    REJECTED: "rounded-full px-2 py-1 text-sm bg-red-100 text-red-800",
-    WITHDRAWN: "rounded-full px-2 py-1 text-sm bg-gray-100 text-gray-800",
+    SAVED: "rounded-md px-2 py-1 text-sm bg-yellow-100 text-yellow-800",
+    APPLIED: "rounded-md px-2 py-1 text-sm bg-purple-100 text-purple-800",
+    INTERVIEWING: "rounded-md px-2 py-1 text-sm bg-blue-100 text-blue-800",
+    OFFERED: "rounded-md px-2 py-1 text-sm bg-green-100 text-green-800",
+    REJECTED: "rounded-md px-2 py-1 text-sm bg-red-100 text-red-800",
+    WITHDRAWN: "rounded-md px-2 py-1 text-sm bg-gray-100 text-gray-800",
 };
 
 export type JobApplication = {
@@ -46,18 +46,25 @@ export type ApplicationEvent = {
 // 篩選按鈕型別
 export type FilterStatus = JobStatus | "ALL" | "FOLLOW_UP";
 
-// 所有職缺狀態
-export const statusOptions: JobApplication["status"][] = [
+// 所有職缺陣列
+export const statusOptions: readonly JobApplication["status"][] = [
     "SAVED",
     "APPLIED",
     "INTERVIEWING",
     "OFFERED",
     "REJECTED",
     "WITHDRAWN",
-] as const;
+];
+
+// 結束狀態
+export const terminalStatuses: readonly JobStatus[] = [
+    "OFFERED",
+    "REJECTED",
+    "WITHDRAWN",
+];
 
 // 篩選按鈕
-export const filterButtonOptions: FilterStatus[] = [
+export const filterButtonOptions: readonly FilterStatus[] = [
     "ALL",
     "SAVED",
     "APPLIED",
@@ -66,7 +73,7 @@ export const filterButtonOptions: FilterStatus[] = [
     "REJECTED",
     "WITHDRAWN",
     "FOLLOW_UP",
-] as const;
+];
 
 // 狀態說明文字
 export const statusLabels: Record<FilterStatus, string> = {
@@ -78,4 +85,20 @@ export const statusLabels: Record<FilterStatus, string> = {
     REJECTED: "已拒絕",
     WITHDRAWN: "已撤回",
     FOLLOW_UP: "需要跟進",
-} as const;
+};
+
+// 事件說明文字
+export const eventLabels: Record<ApplicationEventType, string> = {
+    APPLIED: "已投遞",
+    FOLLOW_UP: "跟進",
+    INTERVIEW: "面試",
+    NOTE: "備註",
+};
+
+// 事件陣列
+export const eventOptions: readonly ApplicationEventType[] = [
+    "APPLIED",
+    "FOLLOW_UP",
+    "INTERVIEW",
+    "NOTE",
+];
