@@ -1,10 +1,18 @@
 "use client";
 import { DateTimeFormat } from "@/lib/formatDate";
-import { JobApplication, statusColor } from "@/types/JobApplication";
+import { ApplicationEvent, ApplicationEventType, JobApplication, statusColor } from "@/types/JobApplication";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+const eventLabels: Record<ApplicationEventType, string> = {
+    APPLIED: "已投遞",
+    FOLLOW_UP: "跟進",
+    INTERVIEW: "面試",
+    NOTE: "備註",
+};
+
+const eventOptions: ApplicationEventType[] = ["APPLIED", "FOLLOW_UP", "INTERVIEW", "NOTE"];
 
 export default function ApplicationDetailPage() {
     const [isLoading, setIsLoading] = useState(true);
@@ -12,32 +20,81 @@ export default function ApplicationDetailPage() {
     const [errorMessage, setErrorMessage] = useState("");
     const params = useParams<{ id: string; }>();
     const id = params.id;
+    const [events, setEvents] = useState<ApplicationEvent[]>([]);
+    const [eventStatus, setEventStatus] = useState<ApplicationEventType>('APPLIED');
+    const [note, setNote] = useState<string>("");
+
+    const [eventError, setEventError] = useState<string>("");
+    const [isSubmittingEvent, setIsSubmittingEvent] = useState(false);
+
+
+    const handleApplicationEvent = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setEventError("");
+        setIsSubmittingEvent(true);
+        const applicationEvent = { type: eventStatus, note: note.trim() || null };
+
+        try {
+            const response = await fetch(`/api/applications/${id}/events`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(applicationEvent)
+            });
+
+            if (!response.ok) {
+                throw new Error("新增事件失敗");
+            }
+
+            const createdApplicationEvent: ApplicationEvent = await response.json();
+
+            setEvents((currentEvent) => [
+                createdApplicationEvent,
+                ...currentEvent
+            ]);
+
+            setNote("");
+            setEventStatus("APPLIED");
+        } catch {
+            setEventError("新增事件失敗，請稍後再試");
+        } finally {
+            setIsSubmittingEvent(false);
+        }
+    };
 
     useEffect(() => {
         if (!id) return;
 
-        const fetchApplication = async () => {
+        async function loadDetail() {
+            setIsLoading(true);
+            setErrorMessage("");
+
             try {
-                const response = await fetch(`/api/applications/${id}`);
+                const [applicationResponse, eventResponse] = await Promise.all([
+                    fetch(`/api/applications/${id}`),
+                    fetch(`/api/applications/${id}/events`),
+                ]);
 
-                if (response.status === 404) {
-                    setErrorMessage("查無此職缺");
-                    return;
+                if (!applicationResponse.ok) {
+                    throw new Error(applicationResponse.status === 404 ? "查無此職缺" : "載入職缺失敗");
                 }
 
-                if (!response.ok) {
-                    throw new Error("載入職缺失敗");
+                if (!eventResponse.ok) {
+                    throw new Error("載入事件失敗");
                 }
-                const data: JobApplication = await response.json();
-                setApplication(data);
-            } catch {
-                setErrorMessage("載入職缺時發生錯誤");
+
+                const applicationData: JobApplication = await applicationResponse.json();
+                setApplication(applicationData);
+
+                const eventsData: ApplicationEvent[] = await eventResponse.json();
+                setEvents(eventsData);
+            } catch (error) {
+                setErrorMessage(error instanceof Error ? error.message : "載入資料發生錯誤");
             } finally {
                 setIsLoading(false);
             }
-        };
-        fetchApplication();
+        }
 
+        loadDetail();
     }, [id]);
 
     if (isLoading) {
@@ -110,10 +167,63 @@ export default function ApplicationDetailPage() {
                 </div>
                 <div>
                     <section className="rounded-lg border border-zinc-700 bg-zinc-900 p-6">
-                        <h2 className="text-lg font-semibold">事件時間軸</h2>
-                        <div className="mt-4 flex flex-col gap-4 border-l border-zinc-700 pl-4">
-                            {/* 每一筆事件 */}
-                        </div>
+                        <h2 className="text-lg font-semibold text-zinc-100">事件時間軸</h2>
+                        <form className="grid grid-cols-1 gap-4 md:grid-cols-2" onSubmit={handleApplicationEvent} noValidate>
+                            <div className="flex flex-col gap-2">
+                                <label htmlFor="eventsOption">新增事件：</label>
+                                <select
+                                    id="eventsOption"
+                                    name="eventsOption"
+                                    value={eventStatus}
+                                    onChange={(e) => (setEventStatus(e.target.value as ApplicationEventType))}
+                                >{eventOptions.map((status) => (
+                                    <option key={status} value={status}>{eventLabels[status]}</option>
+                                ))}</select>
+                            </div>
+                            <div className="flex flex-col gap-2">
+                                <label htmlFor="eventNote">備註：</label>
+                                <textarea
+                                    className="min-h-24 w-full rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
+                                    id="eventNote"
+                                    placeholder="備註..."
+                                    value={note}
+                                    onChange={(e) => setNote(e.target.value)}
+                                ></textarea>
+                            </div>
+                            <button
+                                className="rounded-md bg-sky-500 px-3 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+                                type="submit"
+                                disabled={isSubmittingEvent}
+                            >{isSubmittingEvent ? "新增中..." : "新增事件"}
+                            </button>
+                        </form>
+                        {eventError && (<p className="mt-3 text-sm text-red-400" role="alert">{eventError}</p>)}
+                        {events.length === 0
+                            ? (<p className="mt-4 text-sm text-zinc-400">目前還沒有事件紀錄</p>)
+                            : (
+                                <div className="mt-6 flex flex-col gap-5 border-l border-zinc-700 pl-6">
+                                    {events.map((event) => (
+                                        <article
+                                            key={event.id}
+                                            className="relative rounded-lg border border-zinc-700 bg-zinc-800 p-4"
+                                        >
+                                            <span className="absolute -left-[31px] top-5 h-3 w-3 rounded-full border-2 border-zinc-900 bg-cyan-400" />
+
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <h3 className="font-semibold text-cyan-300">{eventLabels[event.type]}</h3>
+                                                <time
+                                                    dateTime={event.occurredAt}
+                                                    className="text-sm text-zinc-400"
+                                                >{DateTimeFormat(event.occurredAt)}</time>
+                                            </div>
+
+                                            <p className="mt-3 whitespace-pre-wrap text-sm text-zinc-300">
+                                                {event.note ?? "沒有備註"}
+                                            </p>
+                                        </article>
+                                    ))}
+                                </div>
+                            )}
                     </section>
                 </div>
             </main>

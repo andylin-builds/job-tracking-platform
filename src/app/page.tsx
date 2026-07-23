@@ -174,6 +174,7 @@ export default function Home() {
             : filteredApplications.filter((application) =>
                 application.company.toLowerCase().includes(normalizedQuery) ||
                 application.position.toLowerCase().includes(normalizedQuery));
+    searchedApplications.sort((a, b) => a.id - b.id);
 
 
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
