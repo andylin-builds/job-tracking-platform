@@ -14,17 +14,17 @@ export default function ApplicationInfoCard({
         </h2>
         <dl>
             <div className="flex items-center justify-between border-b border-zinc-700 py-3">
-                <dt className="text-sm text-zinc-400">應徵日期：</dt>
+                <dt className="text-sm text-zinc-400">應徵日期</dt>
                 <dd className="text-right text-zinc-100">{application.appliedAt ? DateTimeFormat(application.appliedAt) : "尚未應徵"}</dd>
             </div>
 
             <div className="flex items-center justify-between border-b border-zinc-700 py-3">
-                <dt className="text-sm text-zinc-400">跟進日期：</dt>
+                <dt className="text-sm text-zinc-400">跟進日期</dt>
                 <dd className="text-right text-zinc-100">{application.nextActionAt ? DateTimeFormat(application.nextActionAt) : "尚未設定"}</dd>
             </div>
 
             <div className="flex items-center justify-between py-3">
-                <dt className="text-sm text-zinc-400">職缺連結：</dt>
+                <dt className="text-sm text-zinc-400">職缺連結</dt>
                 <dd className="max-w-[65%] text-right text-zinc-100">
                     {application.url
                         ? <a

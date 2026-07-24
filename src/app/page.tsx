@@ -4,22 +4,14 @@ import FormField from "@/components/FormField";
 import FilterBar from "@/components/FilterBar";
 import StatisticsCards from "@/components/StatisticsCards";
 import {
+    FormErrors,
     JobApplication,
     JobStatus,
     statusLabels,
     statusOptions,
+    terminalStatuses,
 } from "@/types/JobApplication";
 import { useState, useEffect } from "react";
-
-// 結束狀態
-const terminalStatuses: JobStatus[] = ["OFFERED", "REJECTED", "WITHDRAWN"];
-
-type FormErrors = Partial<
-    Record<
-        "company" | "position" | "url" | "notes" | "appliedAt" | "nextActionAt",
-        string
-    >
->;
 
 export default function Home() {
     const now = new Date();
@@ -109,7 +101,6 @@ export default function Home() {
                     application.position.toLowerCase().includes(normalizedQuery),
             );
 
-
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [formErrors, setFormErrors] = useState<FormErrors>({});
 
@@ -146,13 +137,13 @@ export default function Home() {
                 error?: string;
                 issues?: { message: string; path?: string[]; }[];
             } = await response.json();
-            if (errorData?.issues?.[0]?.path?.length) {
+            if (errorData.issues?.[0]?.path?.length) {
                 const fieldName = errorData.issues[0].path[0] as keyof FormErrors;
                 setFormErrors(() => ({ [fieldName]: errorData.issues?.[0]?.message }));
                 return;
             }
             setErrorMessage(
-                errorData?.issues?.[0]?.message ?? errorData.error ?? "新增職缺失敗",
+                errorData.issues?.[0]?.message ?? errorData.error ?? "新增職缺失敗",
             );
             return;
         }
@@ -183,9 +174,7 @@ export default function Home() {
             const errorData: { error?: string; issues?: { message: string; }[]; } =
                 await response.json();
             setErrorMessage(
-                errorData?.issues?.[0]?.message ??
-                errorData.error ??
-                "調整職缺狀態失敗",
+                errorData.issues?.[0]?.message ?? errorData.error ?? "調整職缺狀態失敗",
             );
             return;
         }
@@ -244,7 +233,7 @@ export default function Home() {
                         noValidate
                     >
                         <FormField
-                            label="公司："
+                            label="公司"
                             id="company"
                             value={company}
                             errorMessage={formErrors.company}
@@ -258,7 +247,7 @@ export default function Home() {
                         // required
                         />
                         <FormField
-                            label="職位："
+                            label="職位"
                             id="position"
                             value={position}
                             errorMessage={formErrors.position}
@@ -272,7 +261,7 @@ export default function Home() {
                         // required
                         />
                         <FormField
-                            label="連結："
+                            label="連結"
                             id="url"
                             value={jobUrl ?? ""}
                             errorMessage={formErrors.url}
@@ -314,7 +303,9 @@ export default function Home() {
                             type="date"
                         />
                         <div>
-                            <label htmlFor="notes" className="text-sm text-zinc-400">備註：</label>
+                            <label htmlFor="notes" className="text-sm text-zinc-400">
+                                職缺備註
+                            </label>
                             <textarea
                                 id="notes"
                                 className="flex flex-col gap-2 border border-zinc-600 bg-zinc-800 rounded-md min-h-10"
@@ -335,7 +326,9 @@ export default function Home() {
                             )}
                         </div>
                         <div className="flex flex-wrap gap-2">
-                            <label htmlFor="jobStatus" className="text-sm text-zinc-300">狀態：</label>
+                            <label htmlFor="jobStatus" className="text-sm text-zinc-300">
+                                狀態
+                            </label>
                             <select
                                 id="jobStatus"
                                 name="status"
@@ -351,20 +344,27 @@ export default function Home() {
                                 ))}
                             </select>
                         </div>
-                        <button
-                            className="rounded-md px-3 py-2 w-30 h-10 text-sm font-medium bg-blue-300 text-white"
-                            type="submit"
-                        >
-                            新增職缺
-                        </button>
+                        <div className="ml-auto">
+                            <button
+                                className="rounded-md px-3 py-2 w-30 h-10 text-sm font-medium bg-blue-300 text-white"
+                                type="submit"
+                            >
+                                新增職缺
+                            </button>
+                        </div>
                         {errorMessage && (
                             <p className="text-sm text-red-600">{errorMessage}</p>
                         )}
                     </form>
-                    <div className="flex flex-wrap gap-2">
-                        <label htmlFor="searchQuery" className="text-sm text-zinc-300">搜尋：</label>
+                    <div className="flex flex-cols gap-2">
+                        <label
+                            htmlFor="searchQuery"
+                            className="min-w-8 text-sm text-zinc-300"
+                        >
+                            搜尋
+                        </label>
                         <input
-                            className="w-50 rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
+                            className="w-full rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/30"
                             id="searchQuery"
                             placeholder="搜尋公司或職位"
                             type="search"

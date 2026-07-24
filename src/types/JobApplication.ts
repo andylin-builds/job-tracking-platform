@@ -28,6 +28,13 @@ export type JobApplication = {
     updatedAt: string;
 };
 
+export type FormErrors = Partial<
+    Record<
+        "company" | "position" | "url" | "notes" | "appliedAt" | "nextActionAt" | "general",
+        string
+    >
+>;
+
 export type ApplicationEventType =
     | "APPLIED"
     | "FOLLOW_UP"

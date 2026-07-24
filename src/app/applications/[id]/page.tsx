@@ -3,7 +3,12 @@ import ApplicationEventTimeline from "@/components/ApplicationEventTimeline";
 import ApplicationInfoCard from "@/components/ApplicationInfoCard";
 import EditApplicationForm from "@/components/EditApplicationForm";
 import StatusBadge from "@/components/StatusBadge";
-import { ApplicationEvent, ApplicationEventType, JobApplication } from "@/types/JobApplication";
+import {
+    ApplicationEvent,
+    ApplicationEventType,
+    FormErrors,
+    JobApplication,
+} from "@/types/JobApplication";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -17,40 +22,71 @@ export default function ApplicationDetailPage() {
     const [isSubmittingEvent, setIsSubmittingEvent] = useState(false);
     const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
 
-    const [errorMessage, setErrorMessage] = useState("");
-    const [editError, setEditError] = useState("");
+    const [loadError, setLoadError] = useState("");
+    const [formErrors, setFormErrors] = useState<FormErrors>({});
     const [eventError, setEventError] = useState("");
 
     const [events, setEvents] = useState<ApplicationEvent[]>([]);
-    const [eventStatus, setEventStatus] = useState<ApplicationEventType>('APPLIED');
-
-    const [application, setApplication] = useState<JobApplication | null>(null);
-    const [company, setCompany] = useState("");
-    const [position, setPosition] = useState("");
+    const [eventStatus, setEventStatus] =
+        useState<ApplicationEventType>("APPLIED");
     const [note, setNote] = useState("");
 
+    const [application, setApplication] = useState<JobApplication | null>(null);
+    const [company, setCompany] = useState<JobApplication["company"]>("");
+    const [position, setPosition] = useState<JobApplication["position"]>("");
+    const [url, setUrl] = useState("");
+    const [appliedAt, setAppliedAt] = useState("");
+    const [nextActionAt, setNextActionAt] = useState("");
+    const [notes, setNotes] = useState("");
+
     const handleEditSubmit = async () => {
+        setFormErrors({});
+
         if (company.trim() === "") {
-            setEditError("公司名稱不可空白");
+            setFormErrors({ company: "公司名稱不可空白" });
             return;
         }
         if (position.trim() === "") {
-            setEditError("職位不可空白");
+            setFormErrors({ position: "職位不可空白" });
             return;
         }
 
         setIsSubmittingEdit(true);
-        const newApplicationData = { company, position };
+
+        const newApplicationData = {
+            company: company.trim(),
+            position: position.trim(),
+            url: url.trim() || null,
+            notes: notes.trim() || null,
+            appliedAt: appliedAt || null,
+            nextActionAt: nextActionAt || null,
+        };
 
         try {
             const response = await fetch(`/api/applications/${id}`, {
-                method: 'PATCH',
+                method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(newApplicationData)
+                body: JSON.stringify(newApplicationData),
             });
 
             if (!response.ok) {
-                setEditError("更新職缺失敗，請稍後再試");
+                const errorData: {
+                    error?: string;
+                    issues?: { message: string; path?: string[]; }[];
+                } = await response.json();
+
+                if (errorData.issues?.[0]?.path?.length) {
+                    const fieldName = errorData.issues[0].path[0] as keyof FormErrors;
+                    setFormErrors(() => ({ [fieldName]: errorData.issues?.[0]?.message }));
+                    return;
+                }
+
+                setFormErrors({
+                    general:
+                        errorData.issues?.[0]?.message ??
+                        errorData.error ??
+                        "更新職缺失敗，請稍後再試",
+                });
                 return;
             }
 
@@ -58,13 +94,15 @@ export default function ApplicationDetailPage() {
             setApplication(updatedApplication);
             setIsEditing(false);
         } catch {
-            setEditError("更新職缺失敗，請稍後再試");
+            setFormErrors({ general: "更新職缺失敗，請稍後再試" });
         } finally {
             setIsSubmittingEdit(false);
         }
     };
 
-    const handleApplicationEvent = async (event: React.FormEvent<HTMLFormElement>) => {
+    const handleApplicationEvent = async (
+        event: React.FormEvent<HTMLFormElement>,
+    ) => {
         event.preventDefault();
         setEventError("");
         setIsSubmittingEvent(true);
@@ -74,7 +112,7 @@ export default function ApplicationDetailPage() {
             const response = await fetch(`/api/applications/${id}/events`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(applicationEvent)
+                body: JSON.stringify(applicationEvent),
             });
 
             if (!response.ok) {
@@ -83,10 +121,7 @@ export default function ApplicationDetailPage() {
 
             const createdApplicationEvent: ApplicationEvent = await response.json();
 
-            setEvents((currentEvent) => [
-                createdApplicationEvent,
-                ...currentEvent
-            ]);
+            setEvents((currentEvent) => [createdApplicationEvent, ...currentEvent]);
 
             setNote("");
             setEventStatus("APPLIED");
@@ -102,7 +137,7 @@ export default function ApplicationDetailPage() {
 
         async function loadDetail() {
             setIsLoading(true);
-            setErrorMessage("");
+            setLoadError("");
 
             try {
                 const [applicationResponse, eventResponse] = await Promise.all([
@@ -111,20 +146,25 @@ export default function ApplicationDetailPage() {
                 ]);
 
                 if (!applicationResponse.ok) {
-                    throw new Error(applicationResponse.status === 404 ? "查無此職缺" : "載入職缺失敗");
+                    throw new Error(
+                        applicationResponse.status === 404 ? "查無此職缺" : "載入職缺失敗",
+                    );
                 }
 
                 if (!eventResponse.ok) {
                     throw new Error("載入事件失敗");
                 }
 
-                const applicationData: JobApplication = await applicationResponse.json();
+                const applicationData: JobApplication =
+                    await applicationResponse.json();
                 setApplication(applicationData);
 
                 const eventsData: ApplicationEvent[] = await eventResponse.json();
                 setEvents(eventsData);
             } catch (error) {
-                setErrorMessage(error instanceof Error ? error.message : "載入資料發生錯誤");
+                setLoadError(
+                    error instanceof Error ? error.message : "載入資料發生錯誤",
+                );
             } finally {
                 setIsLoading(false);
             }
@@ -137,8 +177,8 @@ export default function ApplicationDetailPage() {
         return <p>載入職缺資料中...</p>;
     }
 
-    if (errorMessage) {
-        return <p>{errorMessage}</p>;
+    if (loadError) {
+        return <p className="px-4 py-4 text-lg">{loadError}</p>;
     }
 
     if (!application) {
@@ -149,7 +189,12 @@ export default function ApplicationDetailPage() {
         <div>
             <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">
                 <div className="flex items-center justify-between gap-4">
-                    <Link href={"/"} className="rounded-lg border border-zinc-700 p-2 bg-cyan-200 w-fit text-sm text-stone-900 hover:text-zinc-600">返回職缺列表</Link>
+                    <Link
+                        href={"/"}
+                        className="rounded-lg border border-zinc-700 p-2 bg-cyan-200 w-fit text-sm text-stone-900 hover:text-zinc-600"
+                    >
+                        返回職缺列表
+                    </Link>
                     {!isEditing ? (
                         <button
                             className="rounded-md bg-emerald-600 font-medium px-4 py-2 ml-auto"
@@ -157,24 +202,52 @@ export default function ApplicationDetailPage() {
                             onClick={() => {
                                 setCompany(application.company);
                                 setPosition(application.position);
+                                setUrl(application.url ?? "");
+                                setNotes(application.notes ?? "");
+                                setAppliedAt(application.appliedAt?.slice(0, 10) ?? "");
+                                setNextActionAt(application.nextActionAt?.slice(0, 10) ?? "");
                                 setIsEditing(true);
-                                setEditError("");
+                                // setEditError("");
+                                setFormErrors({});
                             }}
-                        >{"編輯"}</button>
+                        >
+                            {"編輯"}
+                        </button>
                     ) : null}
                 </div>
                 <header className="flex flex-col gap-3">
-                    {editError && (<p className="mt-3 text-sm text-red-400" role="alert">{editError}</p>)}
+                    {formErrors.general && (
+                        <p className="mt-3 text-sm text-red-400" role="alert">
+                            {formErrors.general}
+                        </p>
+                    )}
                     {isEditing ? (
                         <EditApplicationForm
                             company={company}
-                            position={position}
-                            onSubmit={handleEditSubmit}
                             setCompany={setCompany}
+                            position={position}
                             setPosition={setPosition}
-                            onCancel={() => setIsEditing(false)}
-                            onClearError={() => setEditError("")}
+                            url={url}
+                            setUrl={setUrl}
+                            appliedAt={appliedAt}
+                            setAppliedAt={setAppliedAt}
+                            nextActionAt={nextActionAt}
+                            setNextActionAt={setNextActionAt}
+                            notes={notes}
+                            setNotes={setNotes}
                             isSubmitting={isSubmittingEdit}
+                            onSubmit={handleEditSubmit}
+                            onCancel={() => {
+                                setIsEditing(false);
+                                setFormErrors({});
+                            }}
+                            formErrors={formErrors}
+                            onFormError={(fieldError) => {
+                                setFormErrors((currentErrors) => ({
+                                    ...currentErrors,
+                                    ...fieldError,
+                                }));
+                            }}
                         />
                     ) : (
                         <div>
@@ -185,15 +258,15 @@ export default function ApplicationDetailPage() {
                                 </h1>
                                 <StatusBadge status={application.status} />
                             </div>
-                            <h2 className="text-lg text-zinc-300">職位：{application.position}</h2>
+                            <h2 className="text-lg text-zinc-300">
+                                職位：{application.position}
+                            </h2>
                         </div>
                     )}
                 </header>
                 <div>
                     <div className="flex flex-col gap-2">
-                        <ApplicationInfoCard
-                            application={application}
-                        />
+                        <ApplicationInfoCard application={application} />
                     </div>
                 </div>
                 <div>
