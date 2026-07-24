@@ -5,11 +5,13 @@ type ApplicationEventTimelineProps = {
     eventStatus: ApplicationEventType;
     setEventStatus: (event: ApplicationEventType) => void;
     onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+    isSubmittingEvent: boolean;
     note: string;
     setNote: (note: string) => void;
-    isSubmittingEvent: boolean;
     eventError: string;
     events: ApplicationEvent[];
+    onDelete: (id: number) => void;
+    deleteEventId?: number;
 };
 
 export default function ApplicationEventTimeline({
@@ -21,6 +23,8 @@ export default function ApplicationEventTimeline({
     setNote,
     eventError,
     events,
+    onDelete,
+    deleteEventId,
 
 }: ApplicationEventTimelineProps) {
     return <section className="rounded-lg border border-zinc-700 bg-zinc-900 p-6">
@@ -75,8 +79,17 @@ export default function ApplicationEventTimeline({
                             </div>
 
                             <p className="mt-3 whitespace-pre-wrap text-sm text-zinc-300">
-                                {event.note ?? "沒有備註"}
+                                {event.note?.trim() || "沒有備註"}
                             </p>
+
+                            <div className="flex justify-end gap-2">
+                                <button
+                                    className="rounded-md px-2 py-1 bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                                    onClick={() => onDelete(event.id)}
+                                    type="button"
+                                    disabled={deleteEventId === event.id}
+                                >{deleteEventId === event.id ? "刪除中..." : "刪除"}</button>
+                            </div>
                         </article>
                     ))}
                 </div>

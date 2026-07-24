@@ -25,6 +25,9 @@ export default function ApplicationDetailPage() {
     const [loadError, setLoadError] = useState("");
     const [formErrors, setFormErrors] = useState<FormErrors>({});
     const [eventError, setEventError] = useState("");
+    const [deleteEventId, setDeleteEventId] = useState<number | undefined>(
+        undefined,
+    );
 
     const [events, setEvents] = useState<ApplicationEvent[]>([]);
     const [eventStatus, setEventStatus] =
@@ -77,7 +80,9 @@ export default function ApplicationDetailPage() {
 
                 if (errorData.issues?.[0]?.path?.length) {
                     const fieldName = errorData.issues[0].path[0] as keyof FormErrors;
-                    setFormErrors(() => ({ [fieldName]: errorData.issues?.[0]?.message }));
+                    setFormErrors(() => ({
+                        [fieldName]: errorData.issues?.[0]?.message,
+                    }));
                     return;
                 }
 
@@ -129,6 +134,40 @@ export default function ApplicationDetailPage() {
             setEventError("新增事件失敗，請稍後再試");
         } finally {
             setIsSubmittingEvent(false);
+        }
+    };
+
+    const handleDeleteEvent = async (eventId: number) => {
+        if (!window.confirm("確定要刪除這筆事件嗎？")) {
+            return;
+        }
+        setDeleteEventId(eventId);
+        setEventError("");
+
+        try {
+            const response = await fetch(
+                `/api/applications/${id}/events/${eventId}`,
+                { method: "DELETE" },
+            );
+
+            if (!response.ok) {
+                const errorData: {
+                    error?: string;
+                    issues?: { message: string; }[];
+                } = await response.json();
+                setEventError(
+                    errorData.issues?.[0]?.message ?? errorData.error ?? "刪除事件失敗",
+                );
+                return;
+            }
+
+            setEvents((currentEvent) =>
+                currentEvent.filter((event) => event.id !== eventId),
+            );
+        } catch {
+            setEventError("刪除事件失敗，請稍後再試");
+        } finally {
+            setDeleteEventId(undefined);
         }
     };
 
@@ -287,6 +326,8 @@ export default function ApplicationDetailPage() {
                         setNote={setNote}
                         eventError={eventError}
                         events={events}
+                        onDelete={handleDeleteEvent}
+                        deleteEventId={deleteEventId}
                     />
                 </div>
             </main>
