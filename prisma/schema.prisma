@@ -40,6 +40,9 @@ enum ApplicationEventType {
     APPLIED
     FOLLOW_UP
     INTERVIEW
+    OFFERED
+    REJECTED
+    WITHDRAWN
     NOTE
 }
 

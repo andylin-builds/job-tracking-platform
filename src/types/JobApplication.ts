@@ -39,6 +39,9 @@ export type ApplicationEventType =
     | "APPLIED"
     | "FOLLOW_UP"
     | "INTERVIEW"
+    | "OFFERED"
+    | "REJECTED"
+    | "WITHDRAWN"
     | "NOTE";
 
 export type ApplicationEvent = {
@@ -99,7 +102,20 @@ export const eventLabels: Record<ApplicationEventType, string> = {
     APPLIED: "已投遞",
     FOLLOW_UP: "跟進",
     INTERVIEW: "面試",
+    OFFERED: "錄取",
+    REJECTED: "婉拒",
+    WITHDRAWN: "回撤",
     NOTE: "備註",
+};
+
+export const eventTypeByStatus: Partial<
+    Record<JobStatus, ApplicationEventType>
+> = {
+    APPLIED: "APPLIED",
+    INTERVIEWING: "INTERVIEW",
+    OFFERED: "OFFERED",
+    REJECTED: "REJECTED",
+    WITHDRAWN: "WITHDRAWN",
 };
 
 // 事件陣列
@@ -107,5 +123,8 @@ export const eventOptions: readonly ApplicationEventType[] = [
     "APPLIED",
     "FOLLOW_UP",
     "INTERVIEW",
+    "OFFERED",
+    "REJECTED",
+    "WITHDRAWN",
     "NOTE",
 ];

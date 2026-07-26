@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { updateApplicationSchema } from "@/lib/validations/application";
 import { Prisma } from "../../../../../generated/prisma/client";
+import { eventTypeByStatus } from "@/types/JobApplication";
 
 export async function GET(
     _request: Request,
@@ -26,11 +27,9 @@ export async function PATCH(
 ) {
     const { id } = await context.params;
     const applicationId = Number(id);
-
     if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
         return Response.json({ error: "職缺 id 格式不正確" }, { status: 400 });
     }
-
     const body = await request.json();
     const result = updateApplicationSchema.safeParse(body);
     if (!result.success) {
@@ -40,14 +39,45 @@ export async function PATCH(
         }, { status: 400 });
     }
 
+
     try {
-        const application = await prisma.jobApplication.update({
-            where: { id: applicationId },
-            data: result.data
+        const application = await prisma.$transaction(async (tx) => {
+            const currentApplication = await tx.jobApplication.findUnique({
+                where: { id: applicationId },
+            });
+
+            if (!currentApplication) {
+                throw new Error("APPLICATION_NOT_FOUND");
+            }
+
+            const updatedApplication = await tx.jobApplication.update({
+                where: { id: applicationId },
+                data: result.data
+            });
+
+            const newStatus = result.data.status;
+            if (newStatus && currentApplication.status !== newStatus) {
+                const eventType = eventTypeByStatus[newStatus];
+
+                if (eventType) {
+                    await tx.applicationEvent.create({
+                        data: {
+                            applicationId,
+                            type: eventType
+                        }
+                    });
+                }
+            }
+
+            return updatedApplication;
         });
+
         return Response.json(application, { status: 200 });
 
     } catch (error) {
+        if (error instanceof Error && error.message === "APPLICATION_NOT_FOUND") {
+            return Response.json({ error: "查無資料" }, { status: 404 });
+        }
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
             return Response.json({ error: "查無資料" }, { status: 404 });
         }
