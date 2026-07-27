@@ -45,3 +45,67 @@ test("備註超過長度限制時顯示錯誤", async ({ page }) => {
 
     await expect(page.getByText(message.notesTooLong)).toBeVisible();
 });
+
+test("填寫表單 → POST API → PostgreSQL 儲存 → 首頁顯示新職缺", async ({ page }) => {
+    const company = `E2E Company ${Date.now()}`;
+    await page.goto("/");
+    await page.getByLabel(applicationLabels.company).fill(company);
+    await page.getByLabel(applicationLabels.position).fill("Frontend Engineer");
+    await page.getByLabel(applicationLabels.url).fill("https://example.com");
+    await page.getByRole("button", { name: "新增職缺" }).click();
+
+    const card = page.getByRole("article").filter({ hasText: company });
+    await expect(card).toBeVisible();
+
+    // 清理測試資料，避免污染本機資料庫
+    await card.getByRole("button", { name: "刪除職缺" }).click();
+    await expect(card).not.toBeVisible();
+});
+
+test("新增職缺 → 修改 status → 確認狀態更新 → 開啟詳情頁 → 新增事件 → 刪除事件", async ({ page }) => {
+    const company = `E2E Company ${Date.now()}`;
+    const card = page.getByRole("article").filter({ hasText: company });
+
+    try {
+        await page.goto("/");
+        await page.getByLabel(applicationLabels.company).fill(company);
+        await page.getByLabel(applicationLabels.position).fill("Frontend Engineer");
+        await page.getByLabel(applicationLabels.url).fill("https://example.com");
+        await page.getByRole("button", { name: "新增職缺" }).click();
+        await expect(card).toBeVisible();
+
+        // 狀態更新：要選擇職缺卡片裡的 select，不是新增表單的 select
+        const statusSelect = card.getByLabel("更新職缺狀態：");
+        await statusSelect.selectOption("APPLIED");
+        await expect(statusSelect).toHaveValue("APPLIED");
+        await expect(card).toContainText("已投遞");
+
+        // 開啟詳情頁
+        await card.getByRole("link", { name: "查看詳情" }).click();
+        await expect(page).toHaveURL(/\/applications\/\d+$/);
+
+        // 新增事件
+        const note = `E2E 測試事件 ${Date.now()}`;
+        await page.getByLabel("新增事件：").selectOption("INTERVIEW");
+        await page.getByLabel("備註：").fill(note);
+        await page.getByRole("button", { name: "新增事件" }).click();
+
+        const eventCard = page.getByRole("article").filter({ hasText: note });
+        await expect(eventCard).toBeVisible();
+        await expect(eventCard).toContainText("面試");
+
+        // 刪除事件
+        page.once("dialog", async (dialog) => {
+            await dialog.accept();
+        });
+        await eventCard.getByRole("button", { name: "刪除" }).click();
+        await expect(eventCard).not.toBeVisible();
+    } finally {
+        // 即使測試中途失敗，也嘗試清理測試職缺
+        await page.goto("/");
+        if (await card.count() > 0) {
+            await card.getByRole("button", { name: "刪除職缺" }).click();
+            await expect(card).not.toBeVisible();
+        }
+    }
+});
