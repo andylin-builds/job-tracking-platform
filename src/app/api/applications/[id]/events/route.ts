@@ -1,3 +1,4 @@
+import { apiErrorMessages } from "@/constants/application";
 import { prisma } from "@/lib/prisma";
 import { createApplicationEventSchema } from "@/lib/validations/applicationEvent";
 
@@ -10,7 +11,7 @@ export async function GET(
     const applicationId = Number(id);
 
     if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
-        return Response.json({ error: "職缺 id 格式不正確" }, { status: 400 });
+        return Response.json({ error: apiErrorMessages.invalidApplicationId }, { status: 400 });
     }
     const parentError = await checkParent(applicationId);
     if (parentError) {
@@ -33,14 +34,14 @@ export async function POST(
     const { id } = await context.params;
     const applicationId = Number(id);
     if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
-        return Response.json({ error: "職缺 id 格式不正確" }, { status: 400 });
+        return Response.json({ error: apiErrorMessages.invalidApplicationId }, { status: 400 });
     }
     // zod check
     const body = await request.json();
     const result = createApplicationEventSchema.safeParse(body);
 
     if (!result.success) {
-        return Response.json({ error: "資料輸入格式不正確", issues: result.error.issues }, { status: 400 });
+        return Response.json({ error: apiErrorMessages.invalidInput, issues: result.error.issues }, { status: 400 });
     }
     const parentError = await checkParent(applicationId);
     if (parentError) {
@@ -65,7 +66,7 @@ async function checkParent(applicationId: number): Promise<Response | null> {
         select: { id: true },
     });
     if (!application) {
-        return Response.json({ error: "查無資料" }, { status: 404 });
+        return Response.json({ error: apiErrorMessages.notFound }, { status: 404 });
     }
     return null;
 }

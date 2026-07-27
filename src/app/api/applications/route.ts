@@ -1,3 +1,4 @@
+import { apiErrorMessages } from "@/constants/application";
 import { prisma } from "@/lib/prisma";
 import { createApplicationSchema } from "@/lib/validations/application";
 
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
     const result = createApplicationSchema.safeParse(body);
     if (!result.success) {
         return Response.json({
-            error: "輸入資料不正確",
+            error: apiErrorMessages.invalidInput,
             issues: result.error.issues,
         }, { status: 400 });
     }

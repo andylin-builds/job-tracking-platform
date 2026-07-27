@@ -1,3 +1,4 @@
+import { applicationLabels } from "@/constants/application";
 import { JobStatus, statusColor, statusLabels } from "@/types/JobApplication";
 
 type StatusBadgeProps = {
@@ -6,6 +7,6 @@ type StatusBadgeProps = {
 
 export default function StatusBadge({ status }: StatusBadgeProps) {
     return (
-        <span className={statusColor[status]}>狀態：{statusLabels[status]}</span>
+        <span className={statusColor[status]}>{applicationLabels.status}：{statusLabels[status]}</span>
     );
 }

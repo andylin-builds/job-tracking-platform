@@ -3,6 +3,7 @@ import ApplicationEventTimeline from "@/components/ApplicationEventTimeline";
 import ApplicationInfoCard from "@/components/ApplicationInfoCard";
 import EditApplicationForm from "@/components/EditApplicationForm";
 import StatusBadge from "@/components/StatusBadge";
+import { applicationMessages } from "@/constants/application";
 import {
     ApplicationEvent,
     ApplicationEventType,
@@ -46,11 +47,11 @@ export default function ApplicationDetailPage() {
         setFormErrors({});
 
         if (company.trim() === "") {
-            setFormErrors({ company: "公司名稱不可空白" });
+            setFormErrors({ company: applicationMessages.companyRequired });
             return;
         }
         if (position.trim() === "") {
-            setFormErrors({ position: "職位不可空白" });
+            setFormErrors({ position: applicationMessages.positionRequired });
             return;
         }
 

@@ -3,6 +3,7 @@ import { updateApplicationSchema } from "@/lib/validations/application";
 import { Prisma } from "../../../../../generated/prisma/client";
 import { eventTypeByStatus } from "@/types/JobApplication";
 import isAllowedStatusTransition from '@/lib/statusTransition';
+import { apiErrorMessages } from "@/constants/application";
 
 export async function GET(
     _request: Request,
@@ -12,7 +13,7 @@ export async function GET(
     const applicationId = Number(id);
 
     if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
-        return Response.json({ error: "職缺 id 格式不正確" }, { status: 400 });
+        return Response.json({ error: apiErrorMessages.invalidApplicationId }, { status: 400 });
     }
     const application = await prisma.jobApplication.findUnique({ where: { id: applicationId } });
 
@@ -29,13 +30,13 @@ export async function PATCH(
     const { id } = await context.params;
     const applicationId = Number(id);
     if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
-        return Response.json({ error: "職缺 id 格式不正確" }, { status: 400 });
+        return Response.json({ error: apiErrorMessages.invalidApplicationId }, { status: 400 });
     }
     const body = await request.json();
     const result = updateApplicationSchema.safeParse(body);
     if (!result.success) {
         return Response.json({
-            error: "輸入資訊不正確",
+            error: apiErrorMessages.invalidInput,
             issues: result.error.issues,
         }, { status: 400 });
     }
@@ -86,13 +87,13 @@ export async function PATCH(
 
     } catch (error) {
         if (error instanceof Error && error.message === "INVALID_STATUS_TRANSITION") {
-            return Response.json({ error: "不允許的狀態變更" }, { status: 409 });
+            return Response.json({ error: apiErrorMessages.invalidStatusTransition }, { status: 409 });
         }
         if (error instanceof Error && error.message === "APPLICATION_NOT_FOUND") {
-            return Response.json({ error: "查無資料" }, { status: 404 });
+            return Response.json({ error: apiErrorMessages.notFound }, { status: 404 });
         }
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
-            return Response.json({ error: "查無資料" }, { status: 404 });
+            return Response.json({ error: apiErrorMessages.notFound }, { status: 404 });
         }
         throw error;
     }
@@ -106,7 +107,7 @@ export async function DELETE(
     const applicationId = Number(id);
 
     if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
-        return Response.json({ error: "職缺 id 格式不正確" }, { status: 400 });
+        return Response.json({ error: apiErrorMessages.invalidApplicationId }, { status: 400 });
     }
 
     try {
@@ -117,7 +118,7 @@ export async function DELETE(
         return new Response(null, { status: 204 });
     } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
-            return Response.json({ error: "查無資料" }, { status: 404 });
+            return Response.json({ error: apiErrorMessages.notFound }, { status: 404 });
         }
         throw error;
     }

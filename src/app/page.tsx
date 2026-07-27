@@ -12,6 +12,11 @@ import {
     terminalStatuses,
 } from "@/types/JobApplication";
 import { useState, useEffect } from "react";
+import {
+    applicationFields,
+    applicationLabels,
+    applicationMessages,
+} from "@/constants/application";
 
 export default function Home() {
     const now = new Date();
@@ -110,11 +115,11 @@ export default function Home() {
         setFormErrors({});
 
         if (company.trim() === "") {
-            setFormErrors({ company: "公司名稱不可空白" });
+            setFormErrors({ company: applicationMessages.companyRequired });
             return;
         }
         if (position.trim() === "") {
-            setFormErrors({ position: "職位不可空白" });
+            setFormErrors({ position: applicationMessages.positionRequired });
             return;
         }
 
@@ -233,8 +238,8 @@ export default function Home() {
                         noValidate
                     >
                         <FormField
-                            label="公司"
-                            id="company"
+                            label={applicationLabels.company}
+                            id={applicationFields.company}
                             value={company}
                             errorMessage={formErrors.company}
                             onChange={(e) => {
@@ -247,8 +252,8 @@ export default function Home() {
                         // required
                         />
                         <FormField
-                            label="職位"
-                            id="position"
+                            label={applicationLabels.position}
+                            id={applicationFields.position}
                             value={position}
                             errorMessage={formErrors.position}
                             onChange={(e) => {
@@ -261,8 +266,8 @@ export default function Home() {
                         // required
                         />
                         <FormField
-                            label="連結"
-                            id="url"
+                            label={applicationLabels.url}
+                            id={applicationFields.url}
                             value={jobUrl ?? ""}
                             errorMessage={formErrors.url}
                             onChange={(e) => {
@@ -275,8 +280,8 @@ export default function Home() {
                             type="url"
                         />
                         <FormField
-                            label="應徵日期"
-                            id="appliedAt"
+                            label={applicationLabels.appliedAt}
+                            id={applicationFields.appliedAt}
                             value={appliedAt ?? ""}
                             errorMessage={formErrors.appliedAt}
                             onChange={(e) => {
@@ -289,8 +294,8 @@ export default function Home() {
                             type="date"
                         />
                         <FormField
-                            label="跟進日期"
-                            id="nextActionAt"
+                            label={applicationLabels.nextActionAt}
+                            id={applicationFields.nextActionAt}
                             value={nextActionAt ?? ""}
                             errorMessage={formErrors.nextActionAt}
                             onChange={(e) => {
@@ -303,11 +308,11 @@ export default function Home() {
                             type="date"
                         />
                         <div>
-                            <label htmlFor="notes" className="text-sm text-zinc-400">
-                                職缺備註
+                            <label htmlFor={applicationFields.notes} className="text-sm text-zinc-400">
+                                {applicationLabels.notes}
                             </label>
                             <textarea
-                                id="notes"
+                                id={applicationFields.notes}
                                 className="flex flex-col gap-2 border border-zinc-600 bg-zinc-800 rounded-md min-h-10"
                                 placeholder=" ..."
                                 onChange={(e) => {
@@ -326,12 +331,12 @@ export default function Home() {
                             )}
                         </div>
                         <div className="flex flex-wrap gap-2">
-                            <label htmlFor="jobStatus" className="text-sm text-zinc-300">
-                                狀態
+                            <label htmlFor={applicationFields.status} className="text-sm text-zinc-300">
+                                {applicationLabels.status}
                             </label>
                             <select
-                                id="jobStatus"
-                                name="status"
+                                id={applicationFields.status}
+                                name={applicationFields.status}
                                 value={saveStatus}
                                 onChange={(e) =>
                                     setSaveStatus(e.target.value as JobApplication["status"])

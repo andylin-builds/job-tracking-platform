@@ -1,5 +1,6 @@
 import { FormErrors, JobApplication } from "@/types/JobApplication";
 import FormField from "./FormField";
+import { applicationFields, applicationLabels } from "@/constants/application";
 
 type EditApplicationFormProps = {
     company: JobApplication["company"];
@@ -48,9 +49,9 @@ export default function EditApplicationForm({
         }}
     >
         <FormField
-            id="company"
-            name="company"
-            label="公司"
+            id={applicationFields.company}
+            name={applicationFields.company}
+            label={applicationLabels.company}
             value={company}
             onChange={(e) => {
                 setCompany(e.target.value);
@@ -59,9 +60,9 @@ export default function EditApplicationForm({
             errorMessage={formErrors.company}
         />
         <FormField
-            id="position"
-            name="position"
-            label="職位"
+            id={applicationFields.position}
+            name={applicationFields.position}
+            label={applicationLabels.position}
             value={position}
             onChange={(e) => {
                 setPosition(e.target.value);
@@ -70,9 +71,9 @@ export default function EditApplicationForm({
             errorMessage={formErrors.position}
         />
         <FormField
-            id="appliedAt"
-            name="appliedAt"
-            label="應徵日期"
+            id={applicationFields.appliedAt}
+            name={applicationFields.appliedAt}
+            label={applicationLabels.appliedAt}
             value={appliedAt}
             onChange={(e) => {
                 setAppliedAt(e.target.value);
@@ -82,9 +83,9 @@ export default function EditApplicationForm({
             type="date"
         />
         <FormField
-            id="nextActionAt"
-            name="nextActionAt"
-            label="跟進日期"
+            id={applicationFields.nextActionAt}
+            name={applicationFields.nextActionAt}
+            label={applicationLabels.nextActionAt}
             value={nextActionAt}
             onChange={(e) => {
                 setNextActionAt(e.target.value);
@@ -94,9 +95,9 @@ export default function EditApplicationForm({
             type="date"
         />
         <FormField
-            id="url"
-            name="url"
-            label="職缺連結"
+            id={applicationFields.url}
+            name={applicationFields.url}
+            label={applicationLabels.url}
             value={url}
             onChange={(e) => {
                 setUrl(e.target.value);
@@ -106,9 +107,9 @@ export default function EditApplicationForm({
             type="url"
         />
         <div>
-            <label htmlFor="notes" className="text-sm text-zinc-400">職缺備註</label>
+            <label htmlFor={applicationFields.notes} className="text-sm text-zinc-400">{applicationLabels.notes}</label>
             <textarea
-                id="notes"
+                id={applicationFields.notes}
                 className="flex flex-col gap-2 border border-zinc-600 bg-zinc-800 rounded-md min-h-10"
                 placeholder=" ..."
                 onChange={(e) => {

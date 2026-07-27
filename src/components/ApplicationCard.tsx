@@ -3,6 +3,7 @@ import { JobApplication, JobStatus, statusLabels, statusOptions } from "@/types/
 import Link from "next/link";
 import StatusBadge from "./StatusBadge";
 import isAllowedStatusTransition from "@/lib/statusTransition";
+import { applicationLabels } from "@/constants/application";
 
 type ApplicationCardProps = {
     application: JobApplication;
@@ -24,8 +25,8 @@ export default function ApplicationCard({
     };
 
     return <article className="w-full rounded-lg border p-4">
-        <h2>公司名稱：{application.company}</h2>
-        <p>職位：{application.position}</p>
+        <h2>{applicationLabels.company}：{application.company}</h2>
+        <p>{applicationLabels.position}：{application.position}</p>
         <StatusBadge status={application.status} />
         <div className="flex flex-wrap gap-1">
             <label htmlFor={`jobStatus-${application.id}`}>更新職缺狀態：</label>
@@ -41,13 +42,13 @@ export default function ApplicationCard({
                 }
             </select>
         </div>
-        {application.notes && (<p className="text-sm px-2 py-2 font-medium text-white">備註：{application.notes}</p>)}
+        {application.notes && (<p className="text-sm px-2 py-2 font-medium text-white">{applicationLabels.notes}：{application.notes}</p>)}
 
-        <p>應徵日期：{application.appliedAt ? DateTimeFormat(application.appliedAt) : "尚未應徵"}</p>
+        <p>{applicationLabels.appliedAt}：{application.appliedAt ? DateTimeFormat(application.appliedAt) : "尚未應徵"}</p>
         {application.nextActionAt && (
-            <p>跟進日期：{DateTimeFormat(application.nextActionAt)}</p>
+            <p>{applicationLabels.nextActionAt}：{DateTimeFormat(application.nextActionAt)}</p>
         )}
-        <div>
+        <div className="rounded-md px-2 px-1 bg-zine-300">
             <Link href={`/applications/${application.id}`}>查看詳情</Link>
         </div>
         <div className="flex flex-wrap gap-4">
