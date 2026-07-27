@@ -2,6 +2,7 @@ import { DateTimeFormat } from "@/lib/formatDate";
 import { JobApplication, JobStatus, statusLabels, statusOptions } from "@/types/JobApplication";
 import Link from "next/link";
 import StatusBadge from "./StatusBadge";
+import isAllowedStatusTransition from "@/lib/statusTransition";
 
 type ApplicationCardProps = {
     application: JobApplication;
@@ -14,6 +15,14 @@ export default function ApplicationCard({
     onStatusChange,
     onDeleteJob
 }: ApplicationCardProps) {
+    const canChangeTo = (nextStatus: JobStatus) => {
+        return application.status === nextStatus ||
+            isAllowedStatusTransition({
+                currentStatus: application.status,
+                nextStatus,
+            });
+    };
+
     return <article className="w-full rounded-lg border p-4">
         <h2>公司名稱：{application.company}</h2>
         <p>職位：{application.position}</p>
@@ -27,7 +36,7 @@ export default function ApplicationCard({
                 onChange={(e) => onStatusChange(application.id, e.target.value as JobStatus)}>
                 {
                     statusOptions.map((status) => (
-                        <option key={status} value={status}>{statusLabels[status]}</option>
+                        <option key={status} value={status} disabled={!canChangeTo(status)}>{statusLabels[status]}</option>
                     ))
                 }
             </select>
