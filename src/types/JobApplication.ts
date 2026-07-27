@@ -104,7 +104,7 @@ export const eventLabels: Record<ApplicationEventType, string> = {
     INTERVIEW: "面試",
     OFFERED: "錄取",
     REJECTED: "婉拒",
-    WITHDRAWN: "回撤",
+    WITHDRAWN: "已撤回",
     NOTE: "備註",
 };
 

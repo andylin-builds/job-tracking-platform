@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { updateApplicationSchema } from "@/lib/validations/application";
 import { Prisma } from "../../../../../generated/prisma/client";
 import { eventTypeByStatus } from "@/types/JobApplication";
+import isAllowedStatusTransition from '@/lib/statusTransition';
 
 export async function GET(
     _request: Request,
@@ -49,13 +50,22 @@ export async function PATCH(
             if (!currentApplication) {
                 throw new Error("APPLICATION_NOT_FOUND");
             }
+            const newStatus = result.data.status;
+            if (newStatus &&
+                newStatus !== currentApplication.status &&
+                !isAllowedStatusTransition({
+                    currentStatus: currentApplication.status,
+                    nextStatus: newStatus
+                })
+            ) {
+                throw new Error("INVALID_STATUS_TRANSITION");
+            }
 
             const updatedApplication = await tx.jobApplication.update({
                 where: { id: applicationId },
                 data: result.data
             });
 
-            const newStatus = result.data.status;
             if (newStatus && currentApplication.status !== newStatus) {
                 const eventType = eventTypeByStatus[newStatus];
 
@@ -75,6 +85,9 @@ export async function PATCH(
         return Response.json(application, { status: 200 });
 
     } catch (error) {
+        if (error instanceof Error && error.message === "INVALID_STATUS_TRANSITION") {
+            return Response.json({ error: "不允許的狀態變更" }, { status: 409 });
+        }
         if (error instanceof Error && error.message === "APPLICATION_NOT_FOUND") {
             return Response.json({ error: "查無資料" }, { status: 404 });
         }
