@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { applicationLabels } from "@/constants/application";
+import {
+    createApplication,
+    deleteApplication,
+    getApplicationCard,
+} from "./helpers/application";
 
 test("首頁可以正常開啟", async ({ page }) => {
     await page.goto("/");
@@ -30,28 +35,13 @@ test("搜尋公司名稱時只顯示符合條件的職缺", async ({ page }) => 
     const firstCompany = `Search A ${Date.now()}`;
     const secondCompany = `Search B ${Date.now()}`;
 
-    const createApplication = async (company: string) => {
-        await page.getByLabel(applicationLabels.company).fill(company);
-        await page.getByLabel(applicationLabels.position).fill("Frontend Engineer");
-        await page.getByLabel(applicationLabels.url).fill("https://example.com");
-        await page.getByRole("button", { name: "新增職缺" }).click();
-
-        await expect(
-            page.getByRole("article").filter({ hasText: company }),
-        ).toBeVisible();
-    };
-
-    const firstCard = page
-        .getByRole("article")
-        .filter({ hasText: firstCompany });
-    const secondCard = page
-        .getByRole("article")
-        .filter({ hasText: secondCompany });
+    const firstCard = getApplicationCard(page, firstCompany);
+    const secondCard = getApplicationCard(page, secondCompany);
 
     try {
         await page.goto("/");
-        await createApplication(firstCompany);
-        await createApplication(secondCompany);
+        await createApplication(page, firstCompany);
+        await createApplication(page, secondCompany);
 
         const searchbox = page.getByRole("searchbox", { name: "搜尋" });
         await searchbox.fill(firstCompany);
@@ -63,14 +53,7 @@ test("搜尋公司名稱時只顯示符合條件的職缺", async ({ page }) => 
         await expect(firstCard).toBeVisible();
         await expect(secondCard).toBeVisible();
     } finally {
-        await page.goto("/");
-
-        if (await firstCard.count() > 0) {
-            await firstCard.getByRole("button", { name: "刪除職缺" }).click();
-        }
-
-        if (await secondCard.count() > 0) {
-            await secondCard.getByRole("button", { name: "刪除職缺" }).click();
-        }
+        await deleteApplication(page, firstCompany);
+        await deleteApplication(page, secondCompany);
     }
 });
