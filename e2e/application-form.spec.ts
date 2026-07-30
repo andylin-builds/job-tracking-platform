@@ -3,6 +3,10 @@ import {
     applicationMessages as message,
 } from "@/constants/application";
 import { test, expect } from "@playwright/test";
+import {
+    createApplication,
+    deleteApplication,
+} from "./helpers/application";
 
 
 test("公司名稱空白時顯示錯誤", async ({ page }) => {
@@ -49,30 +53,19 @@ test("備註超過長度限制時顯示錯誤", async ({ page }) => {
 test("填寫表單 → POST API → PostgreSQL 儲存 → 首頁顯示新職缺", async ({ page }) => {
     const company = `E2E Company ${Date.now()}`;
     await page.goto("/");
-    await page.getByLabel(applicationLabels.company).fill(company);
-    await page.getByLabel(applicationLabels.position).fill("Frontend Engineer");
-    await page.getByLabel(applicationLabels.url).fill("https://example.com");
-    await page.getByRole("button", { name: "新增職缺" }).click();
 
-    const card = page.getByRole("article").filter({ hasText: company });
-    await expect(card).toBeVisible();
-
-    // 清理測試資料，避免污染本機資料庫
-    await card.getByRole("button", { name: "刪除職缺" }).click();
-    await expect(card).not.toBeVisible();
+    await createApplication(page, company, { url: "https://example.com" });
+    await deleteApplication(page, company);
 });
 
 test("新增職缺 → 修改 status → 確認狀態更新 → 開啟詳情頁 → 新增事件 → 刪除事件", async ({ page }) => {
     const company = `E2E Company ${Date.now()}`;
-    const card = page.getByRole("article").filter({ hasText: company });
 
     try {
         await page.goto("/");
-        await page.getByLabel(applicationLabels.company).fill(company);
-        await page.getByLabel(applicationLabels.position).fill("Frontend Engineer");
-        await page.getByLabel(applicationLabels.url).fill("https://example.com");
-        await page.getByRole("button", { name: "新增職缺" }).click();
-        await expect(card).toBeVisible();
+        const card = await createApplication(page, company, {
+            url: "https://example.com",
+        });
 
         // 狀態更新：要選擇職缺卡片裡的 select，不是新增表單的 select
         const statusSelect = card.getByLabel("更新職缺狀態：");
@@ -101,12 +94,7 @@ test("新增職缺 → 修改 status → 確認狀態更新 → 開啟詳情頁 
         await eventCard.getByRole("button", { name: "刪除" }).click();
         await expect(eventCard).not.toBeVisible();
     } finally {
-        // 即使測試中途失敗，也嘗試清理測試職缺
-        await page.goto("/");
-        if (await card.count() > 0) {
-            await card.getByRole("button", { name: "刪除職缺" }).click();
-            await expect(card).not.toBeVisible();
-        }
+        await deleteApplication(page, company);
     }
 });
 
@@ -114,24 +102,13 @@ test("建立一筆 SAVED 職缺 -> 建立一筆 APPLIED 職缺 -> 點擊「已�
     const savedCompany = `E2E Company ${Date.now()}`;
     const appliedCompany = `E2E CompanyB ${Date.now()}`;
 
-    const savedCard = page.getByRole("article").filter({ hasText: savedCompany });
-    const appliedCard = page.getByRole("article").filter({ hasText: appliedCompany });
-
     try {
         await page.goto("/");
 
-        await page.getByLabel(applicationLabels.company).fill(savedCompany);
-        await page.getByLabel(applicationLabels.position).fill("FrontEnd Engineer");
-        await page.getByRole("button", { name: "新增職缺" }).click();
-        await expect(savedCard).toBeVisible();
-
-        await page.getByLabel(applicationLabels.company).fill(appliedCompany);
-        await page.getByLabel(applicationLabels.position).fill("FrontEnd Engineer");
-        await page
-            .getByLabel(applicationLabels.status, { exact: true })
-            .selectOption("APPLIED");
-        await page.getByRole("button", { name: "新增職缺" }).click();
-        await expect(appliedCard).toBeVisible();
+        const savedCard = await createApplication(page, savedCompany);
+        const appliedCard = await createApplication(page, appliedCompany, {
+            status: "APPLIED",
+        });
 
         await page.getByRole("button", { name: "已投遞" }).click();
         await expect(appliedCard).toBeVisible();
@@ -141,14 +118,7 @@ test("建立一筆 SAVED 職缺 -> 建立一筆 APPLIED 職缺 -> 點擊「已�
         await expect(appliedCard).toBeVisible();
         await expect(savedCard).toBeVisible();
     } finally {
-        await page.goto("/");
-        if (await savedCard.count() > 0) {
-            await savedCard.getByRole("button", { name: "刪除職缺" }).click();
-            await expect(savedCard).not.toBeVisible();
-        }
-        if (await appliedCard.count() > 0) {
-            await appliedCard.getByRole("button", { name: "刪除職缺" }).click();
-            await expect(appliedCard).not.toBeVisible();
-        }
+        await deleteApplication(page, savedCompany);
+        await deleteApplication(page, appliedCompany);
     }
 });

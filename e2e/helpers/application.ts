@@ -5,6 +5,7 @@ import type { JobStatus } from "@/types/JobApplication";
 type CreateApplicationOptions = {
     position?: string;
     status?: JobStatus;
+    url?: string;
 };
 
 export function getApplicationCard(page: Page, company: string): Locator {
@@ -20,6 +21,10 @@ export async function createApplication(
 
     await page.getByLabel(applicationLabels.company).fill(company);
     await page.getByLabel(applicationLabels.position).fill(position);
+
+    if (options.url) {
+        await page.getByLabel(applicationLabels.url).fill(options.url);
+    }
 
     if (options.status) {
         await page
