@@ -4,6 +4,12 @@ import {
     applicationMessages,
 } from "@/constants/application";
 
+test("找不到職缺時詳情頁顯示錯誤訊息", async ({ page }) => {
+    await page.goto("/applications/2147483647");
+
+    await expect(page.getByText("查無此職缺")).toBeVisible();
+});
+
 test("詳情頁可以編輯公司名稱與職位", async ({ page }) => {
     const originalCompany = `Edit Company ${Date.now()}`;
     const updatedCompany = `${originalCompany} Updated`;
