@@ -100,3 +100,47 @@ test("詳情頁公司名稱空白時顯示錯誤並保留編輯模式", async ({
         }
     }
 });
+
+test("詳情頁取消編輯時保留原本資料", async ({ page }) => {
+    const originalCompany = `Cancel Company ${Date.now()}`;
+    const changedCompany = `${originalCompany} Changed`;
+    const originalPosition = "Frontend Engineer";
+    const changedPosition = "Backend Engineer";
+
+    const card = page
+        .getByRole("article")
+        .filter({ hasText: originalCompany });
+
+    try {
+        await page.goto("/");
+        await page.getByLabel(applicationLabels.company).fill(originalCompany);
+        await page.getByLabel(applicationLabels.position).fill(originalPosition);
+        await page.getByRole("button", { name: "新增職缺" }).click();
+        await expect(card).toBeVisible();
+
+        await card.getByRole("link", { name: "查看詳情" }).click();
+        await expect(page).toHaveURL(/\/applications\/\d+$/);
+
+        await page.getByRole("button", { name: "編輯" }).click();
+        await page.getByLabel(applicationLabels.company).fill(changedCompany);
+        await page.getByLabel(applicationLabels.position).fill(changedPosition);
+        await page.getByRole("button", { name: "取消" }).click();
+
+        await expect(
+            page.getByRole("heading", { name: `公司名稱：${originalCompany}` }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("heading", { name: `職位：${originalPosition}` }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("heading", { name: `公司名稱：${changedCompany}` }),
+        ).not.toBeVisible();
+    } finally {
+        await page.goto("/");
+
+        if (await card.count() > 0) {
+            await card.getByRole("button", { name: "刪除職缺" }).click();
+            await expect(card).not.toBeVisible();
+        }
+    }
+});
