@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { applicationLabels } from "@/constants/application";
+import {
+    applicationLabels,
+    applicationMessages,
+} from "@/constants/application";
 
 test("詳情頁可以編輯公司名稱與職位", async ({ page }) => {
     const originalCompany = `Edit Company ${Date.now()}`;
@@ -50,6 +53,44 @@ test("詳情頁可以編輯公司名稱與職位", async ({ page }) => {
         } else if (await originalCard.count() > 0) {
             await originalCard.getByRole("button", { name: "刪除職缺" }).click();
             await expect(originalCard).not.toBeVisible();
+        }
+    }
+});
+
+test("詳情頁公司名稱空白時顯示錯誤並保留編輯模式", async ({ page }) => {
+    const company = `Validation Company ${Date.now()}`;
+
+    const card = page
+        .getByRole("article")
+        .filter({ hasText: company });
+
+    try {
+        await page.goto("/");
+        await page.getByLabel(applicationLabels.company).fill(company);
+        await page.getByLabel(applicationLabels.position).fill("Frontend Engineer");
+        await page.getByRole("button", { name: "新增職缺" }).click();
+        await expect(card).toBeVisible();
+
+        await card.getByRole("link", { name: "查看詳情" }).click();
+        await expect(page).toHaveURL(/\/applications\/\d+$/);
+
+        await page.getByRole("button", { name: "編輯" }).click();
+        await page.getByLabel(applicationLabels.company).fill("");
+        await page.getByRole("button", { name: "確認" }).click();
+
+        await expect(
+            page.getByText(applicationMessages.companyRequired),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("button", { name: "確認" }),
+        ).toBeVisible();
+        await expect(page.getByLabel(applicationLabels.company)).toHaveValue("");
+    } finally {
+        await page.goto("/");
+
+        if (await card.count() > 0) {
+            await card.getByRole("button", { name: "刪除職缺" }).click();
+            await expect(card).not.toBeVisible();
         }
     }
 });
