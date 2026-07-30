@@ -109,3 +109,46 @@ test("新增職缺 → 修改 status → 確認狀態更新 → 開啟詳情頁 
         }
     }
 });
+
+test("建立一筆 SAVED 職缺 -> 建立一筆 APPLIED 職缺 -> 點擊「已投遞」-> 確認 APPLIED 顯示 -> 確認 SAVED 隱藏 -> 點擊「全部」-> 確認兩筆重新顯示", async ({ page }) => {
+    const savedCompany = `E2E Company ${Date.now()}`;
+    const appliedCompany = `E2E CompanyB ${Date.now()}`;
+
+    const savedCard = page.getByRole("article").filter({ hasText: savedCompany });
+    const appliedCard = page.getByRole("article").filter({ hasText: appliedCompany });
+
+    try {
+        await page.goto("/");
+
+        await page.getByLabel(applicationLabels.company).fill(savedCompany);
+        await page.getByLabel(applicationLabels.position).fill("FrontEnd Engineer");
+        await page.getByRole("button", { name: "新增職缺" }).click();
+        await expect(savedCard).toBeVisible();
+
+        await page.getByLabel(applicationLabels.company).fill(appliedCompany);
+        await page.getByLabel(applicationLabels.position).fill("FrontEnd Engineer");
+        await page
+            .getByLabel(applicationLabels.status, { exact: true })
+            .selectOption("APPLIED");
+        await page.getByRole("button", { name: "新增職缺" }).click();
+        await expect(appliedCard).toBeVisible();
+
+        await page.getByRole("button", { name: "已投遞" }).click();
+        await expect(appliedCard).toBeVisible();
+        await expect(savedCard).not.toBeVisible();
+
+        await page.getByRole("button", { name: "全部" }).click();
+        await expect(appliedCard).toBeVisible();
+        await expect(savedCard).toBeVisible();
+    } finally {
+        await page.goto("/");
+        if (await savedCard.count() > 0) {
+            await savedCard.getByRole("button", { name: "刪除職缺" }).click();
+            await expect(savedCard).not.toBeVisible();
+        }
+        if (await appliedCard.count() > 0) {
+            await appliedCard.getByRole("button", { name: "刪除職缺" }).click();
+            await expect(appliedCard).not.toBeVisible();
+        }
+    }
+});
