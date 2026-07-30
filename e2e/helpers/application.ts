@@ -9,7 +9,12 @@ type CreateApplicationOptions = {
 };
 
 export function getApplicationCard(page: Page, company: string): Locator {
-    return page.getByRole("article").filter({ hasText: company });
+    return page.getByRole("article").filter({
+        has: page.getByRole("heading", {
+            name: `公司：${company}`,
+            exact: true,
+        }),
+    });
 }
 
 export async function createApplication(
@@ -42,9 +47,27 @@ export async function createApplication(
 export async function deleteApplication(page: Page, company: string): Promise<void> {
     await page.goto("/");
 
-    const card = getApplicationCard(page, company);
-    if (await card.count() > 0) {
-        await card.getByRole("button", { name: "刪除職缺" }).click();
-        await expect(card).not.toBeVisible();
+    const applicationId = await page.evaluate(async (targetCompany) => {
+        const response = await fetch("/api/applications");
+        const applications: { id: number; company: string; }[] =
+            await response.json();
+
+        return applications.find(
+            (application) => application.company === targetCompany,
+        )?.id ?? null;
+    }, company);
+
+    if (applicationId !== null) {
+        const deleteStatus = await page.evaluate(async (id) => {
+            const response = await fetch(`/api/applications/${id}`, {
+                method: "DELETE",
+            });
+            return response.status;
+        }, applicationId);
+
+        expect([200, 204]).toContain(deleteStatus);
+        await page.reload();
     }
+
+    await expect(getApplicationCard(page, company)).not.toBeVisible();
 }
