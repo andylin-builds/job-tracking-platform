@@ -122,7 +122,16 @@ export default function ApplicationDetailPage() {
             });
 
             if (!response.ok) {
-                throw new Error("新增事件失敗");
+                const errorData: {
+                    error?: string;
+                    issues?: { message: string; path?: string[]; }[];
+                } = await response.json();
+
+                throw new Error(
+                    errorData.issues?.[0]?.message ??
+                    errorData.error ??
+                    "新增事件失敗，請稍後再試",
+                );
             }
 
             const createdApplicationEvent: ApplicationEvent = await response.json();
@@ -131,8 +140,10 @@ export default function ApplicationDetailPage() {
 
             setNote("");
             setEventStatus("APPLIED");
-        } catch {
-            setEventError("新增事件失敗，請稍後再試");
+        } catch (error) {
+            setEventError(
+                error instanceof Error ? error.message : "新增事件失敗，請稍後再試",
+            );
         } finally {
             setIsSubmittingEvent(false);
         }

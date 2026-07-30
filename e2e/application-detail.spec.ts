@@ -14,6 +14,33 @@ test("找不到職缺時詳情頁顯示錯誤訊息", async ({ page }) => {
     await expect(page.getByText("查無此職缺")).toBeVisible();
 });
 
+test("事件備註過長時詳情頁顯示欄位錯誤", async ({ page }) => {
+    const company = `Event Validation Company ${Date.now()}`;
+
+    try {
+        await page.goto("/");
+        const card = await createApplication(page, company);
+
+        await card.getByRole("link", { name: "查看詳情" }).click();
+        await expect(page).toHaveURL(/\/applications\/\d+$/);
+
+        await page.getByLabel("新增事件：").selectOption("NOTE");
+        await page
+            .getByLabel("備註：", { exact: true })
+            .fill("a".repeat(1001));
+        await page.getByRole("button", { name: "新增事件" }).click();
+
+        await expect(
+            page.getByText(applicationMessages.notesTooLong),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("button", { name: "新增事件" }),
+        ).toBeVisible();
+    } finally {
+        await deleteApplication(page, company);
+    }
+});
+
 test("詳情頁可以編輯公司名稱與職位", async ({ page }) => {
     const originalCompany = `Edit Company ${Date.now()}`;
     const updatedCompany = `${originalCompany} Updated`;
